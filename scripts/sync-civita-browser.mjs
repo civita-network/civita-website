@@ -20,11 +20,23 @@ function replaceOnce(html, marker, replacement) {
 }
 
 const [html, license] = await Promise.all([download("civita-browser.html"), download("LICENSE")]);
-let embedded = replaceOnce(html, "</head>", `  <style>
-    .masthead { justify-content: end; }
-    .masthead .brand { display: none; }
-  </style>
-</head>`);
+const standaloneHeader = html.match(/^  <header class="masthead">[\s\S]*?^  <\/header>\r?\n/m);
+if (!standaloneHeader) throw new Error("Expected the standalone Browser masthead");
+
+let embedded = replaceOnce(html, standaloneHeader[0], "");
+embedded = replaceOnce(embedded, "</head>", '  <link rel="stylesheet" href="./embedded-layout.css">\n</head>');
+embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-label="CIVITA resources"></nav>', `    <aside class="navigation-panel">
+      <div class="navigation-heading">
+        <span class="navigation-label">Navigation</span>
+        <button class="button" id="navigation-toggle" type="button" aria-label="Toggle scientific navigation" aria-controls="navigation" aria-expanded="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M8 4v16m8-12-4 4 4 4"/>
+          </svg>
+        </button>
+      </div>
+      <nav class="sidebar" id="navigation" aria-label="CIVITA resources"></nav>
+    </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 embedded = replaceOnce(embedded, "</body>", '  <script src="./resource-links.js"></script>\n</body>');
 embedded = replaceOnce(embedded, "<!doctype html>", `<!doctype html>

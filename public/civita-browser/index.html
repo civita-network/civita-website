@@ -466,27 +466,22 @@
       .field-row { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
-  <style>
-    .masthead { justify-content: end; }
-    .masthead .brand { display: none; }
-  </style>
+  <link rel="stylesheet" href="./embedded-layout.css">
 </head>
 <body>
-  <header class="masthead">
-    <div class="brand">
-      <span class="brand-identity">
-        <img class="brand-logo" src="https://raw.githubusercontent.com/civita-network/civita-website/main/public/images/civita-symbol.png"
-          width="48" height="48" alt="">
-        <span class="wordmark">CIVITA</span>
-      </span>
-      <span class="product">Browser</span>
-    </div>
-    <button class="button" id="navigation-toggle" type="button" aria-controls="navigation" aria-expanded="true">
-      <span class="menu-icon" aria-hidden="true"></span>Navigation
-    </button>
-  </header>
   <div class="shell" id="shell">
-    <nav class="sidebar" id="navigation" aria-label="CIVITA resources"></nav>
+    <aside class="navigation-panel">
+      <div class="navigation-heading">
+        <span class="navigation-label">Navigation</span>
+        <button class="button" id="navigation-toggle" type="button" aria-label="Toggle scientific navigation" aria-controls="navigation" aria-expanded="true">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M8 4v16m8-12-4 4 4 4"/>
+          </svg>
+        </button>
+      </div>
+      <nav class="sidebar" id="navigation" aria-label="CIVITA resources"></nav>
+    </aside>
     <main>
       <section class="intro" aria-labelledby="page-title">
         <div class="breadcrumb" id="breadcrumb"></div>
