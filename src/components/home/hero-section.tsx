@@ -23,7 +23,7 @@ export function HeroSection() {
         </p>
         <div className="mt-6 flex flex-wrap gap-2 sm:mt-7 sm:gap-3">
           <ButtonLink href="/explore" className="max-sm:px-3">
-            Explore CIVITA
+            Explore
           </ButtonLink>
           <ButtonLink href="/contribute" className="max-sm:px-3">
             Contribute Data

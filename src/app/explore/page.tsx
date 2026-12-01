@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import { SectionHeading } from "@/components/ui/section-heading";
 
-const description =
-  "Explore experimental concrete datasets, review benchmark specifications, and compare computational results.";
-
-export const metadata: Metadata = { description };
+export const metadata: Metadata = {
+  title: "Explore | CIVITA",
+  description: "Browse CIVITA scientific libraries, controlled vocabularies, and entity schemas.",
+};
 
 export default function ExplorePage() {
-  return <SectionHeading as="h1" title="Explore" description={description} />;
+  return (
+    <iframe
+      className="explore-browser block h-[calc(100dvh-5rem)] min-h-[28rem] w-full border-0"
+      src="/civita-browser/index.html"
+      title="CIVITA scientific resources"
+    />
+  );
 }

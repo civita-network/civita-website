@@ -17,6 +17,37 @@ npm run dev
 Open [the local website](http://localhost:3000). Run `npm run lint` and
 `npm run build` to check the project. Use `npm start` to serve a production build.
 
+## Explore and CIVITA Browser
+
+[`civita-network/civita-browser/civita-browser.html`](https://github.com/civita-network/civita-browser/blob/main/civita-browser.html)
+is the authoritative application. Make Browser changes in that repository.
+The website's `/explore` page embeds a generated snapshot in a same-origin
+iframe so the Browser's styles and vanilla JavaScript run independently of
+the website layout. The generator hides the standalone wordmark in the
+embedded view and adds a hook for the website's resource fragments. The
+navigation toggle and the Browser's resource retrieval and rendering are
+preserved. Scientific JSON is always retrieved from its source repositories
+at runtime.
+
+To update the website, review the approved Browser revision and run:
+
+```sh
+node scripts/sync-civita-browser.mjs <full-browser-commit-sha>
+```
+
+In a proxied Codex Cloud environment, run the command with
+`NODE_USE_ENV_PROXY=1` and Node.js 24. The script downloads the pinned HTML
+and license and records the revision in the generated HTML. Commit the
+generated files in `public/civita-browser/` after reviewing the diff and
+testing the integration. Vercel deploys them with the website without a
+build-time dependency on the Browser repository. Test the original
+standalone HTML as part of each Browser update.
+
+Direct links use the Browser's resource IDs, for example
+`/explore#standard-geometry-library` or `/explore#material-batches`.
+Selecting another resource updates the fragment and keeps Back and Forward
+available.
+
 ## Working Group roster
 
 Maintain the authoritative roster in [`civita-documentation/working_group.tex`](https://github.com/civita-network/civita-documentation/blob/main/working_group.tex).
