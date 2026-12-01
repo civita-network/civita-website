@@ -12,6 +12,11 @@ export const site = {
     width: 1254,
     height: 1254,
   },
+  symbol: {
+    src: "/images/civita-symbol.png",
+    width: 48,
+    height: 48,
+  },
 } as const;
 
 export const navigation = [

@@ -13,10 +13,10 @@ export function SiteHeader() {
           className="z-10 col-start-1 row-start-1 my-3 inline-flex items-center gap-2 self-start justify-self-start rounded-md text-primary"
         >
           <Image
-            src={site.logo.src}
-            alt={site.logo.alt}
-            width={site.logo.width}
-            height={site.logo.height}
+            src={site.symbol.src}
+            alt=""
+            width={site.symbol.width}
+            height={site.symbol.height}
             className="size-14"
             sizes="56px"
             preload

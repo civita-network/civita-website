@@ -7,3 +7,9 @@ The common workspace is the primary local CIVITA workspace, normally `%USERPROFI
 - Use separate branches and worktrees for concurrent development in this repository.
 - Apply the central policy's standing authorization for eligible commits, pushes, and integrations. Obtain explicit authorization for protected operations.
 - Run the relevant tests and provide the development report required by the shared policy.
+
+## CIVITA branding
+
+- The website navigation header pairs the symbol-only `public/images/civita-symbol.png` with the adjacent CIVITA wordmark.
+- The website homepage hero uses the complete `public/images/civita-logo.png`, including the CIVITA text beneath the symbol.
+- The CIVITA Browser header loads the same symbol-only PNG from this repository and retains the adjacent CIVITA wordmark, separator, and Browser label.
