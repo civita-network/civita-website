@@ -1,0 +1,43 @@
+{
+  "geometry_type_id": "GLOB-GEO0001",
+  "name": "prism",
+  "version": "1.0.0",
+  "display_name": "Prism",
+  "description": "Rectangular prismatic specimen.",
+  "reference_system": {
+    "type": "right_handed_cartesian",
+    "figure": {
+      "path": "figures/geometries/generated/prism.svg"
+    },
+    "origin": "Corner point indicated in the prism reference figure.",
+    "x_axis": "Longitudinal direction along the prism length.",
+    "y_axis": "Transverse direction along the prism thickness.",
+    "z_axis": "Vertical direction along the prism depth."
+  },
+  "parameters": [
+    {
+      "name": "length",
+      "required": true,
+      "type": "number",
+      "unit": "mm",
+      "description": "Dimension along the local x direction.",
+      "exclusiveMinimum": 0
+    },
+    {
+      "name": "thickness",
+      "required": true,
+      "type": "number",
+      "unit": "mm",
+      "description": "Dimension along the local y direction.",
+      "exclusiveMinimum": 0
+    },
+    {
+      "name": "depth",
+      "required": true,
+      "type": "number",
+      "unit": "mm",
+      "description": "Dimension along the local z direction.",
+      "exclusiveMinimum": 0
+    }
+  ]
+}

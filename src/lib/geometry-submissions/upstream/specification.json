@@ -1,0 +1,17 @@
+{
+  "revision": "229424000f38d54200cdf08573879ea4982bc947",
+  "schemaVersion": "1.0.0",
+  "libraryVersion": "1.0.0",
+  "figureStandardVersion": "1.0.0",
+  "globalConventions": {
+    "coordinate_system_type": "right_handed_cartesian",
+    "default_length_unit": "mm",
+    "naming_convention": "lowercase_with_underscores",
+    "geometry_type_identifier_pattern": "^GLOB-GEO[0-9]{4}$",
+    "geometry_type_references": "Consumers reference geometry_type_id and geometry_type_version; the local geometry record independently stores parameter values and any dataset-specific metadata.",
+    "reference_system_convention": "The origin and positive local axis directions are defined by the reference figure together with the textual definition. All local axes form a right-handed Cartesian system.",
+    "versioning_policy": "Draft definitions may be corrected at their existing versions before the first release. Formally released geometry type versions are immutable. Changes affecting the scientific interpretation of released parametrizations, reference systems, or figures require new geometry type versions.",
+    "reference_figures_note": "Maintain each authoritative figure and its geometry definition together. Published references must identify an immutable repository commit or release and resolve the figure paths at that same revision.",
+    "figure_path_base": "Figure paths are relative to the root of civita-schema."
+  }
+}

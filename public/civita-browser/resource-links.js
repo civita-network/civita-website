@@ -13,6 +13,7 @@ selectResource = function (route, userInitiated) {
       resourceWindow.history.pushState(resourceWindow.history.state, "", next);
     }
   }
+  document.documentElement.dataset.resource = route.id;
   originalSelectResource(route, userInitiated);
 };
 
@@ -27,7 +28,7 @@ function selectFromFragment() {
       item.previousElementSibling?.querySelector(".tree-toggle")?.click();
     }
   }
-  originalSelectResource(route);
+  selectResource(route);
 }
 
 resourceWindow.addEventListener("hashchange", selectFromFragment);

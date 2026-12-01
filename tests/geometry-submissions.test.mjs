@@ -1,0 +1,226 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { makeHandler } from "../src/lib/geometry-submissions/handler.mjs";
+import { configuration, storeSubmission } from "../src/lib/geometry-submissions/storage.mjs";
+
+const root = new URL("./fixtures/geometry/", import.meta.url);
+const definition = JSON.parse(readFileSync(new URL("prism.json", root), "utf8"));
+const source = readFileSync(new URL("prism.tex", root));
+const pdf = readFileSync(new URL("prism.pdf", root));
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aW9sAAAAASUVORK5CYII=", "base64");
+const config = { origin: "https://civita.network", githubToken: "synthetic" };
+
+function attach(form, field, content, filename) {
+  form.set(field, new Blob([content]), filename);
+}
+
+function formFor(geometry = definition) {
+  const form = new FormData();
+  form.set("name", "prism");
+  form.set("fullName", "Synthetic Contributor");
+  form.set("email", "contributor@example.test");
+  form.set("comments", "Synthetic regression fixture.");
+  attach(form, "geometry", JSON.stringify(geometry), "prism.json");
+  attach(form, "figure", source, "prism.tex");
+  return form;
+}
+
+function request(form, headers = {}) {
+  return new Request(config.origin + "/api/geometry-submissions", {
+    method: "POST", headers: { origin: config.origin, ...headers }, body: form,
+  });
+}
+
+function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = false, collide = false } = {}) {
+  let head = "base";
+  let sequence = 0;
+  let conflicts = 0;
+  let writes = 0;
+  let initialReads = 0;
+  const barrier = Promise.withResolvers();
+  const blobs = new Map();
+  const trees = new Map([["base-tree", new Map()]]);
+  const commits = new Map([["base", { tree: { sha: "base-tree" }, parents: [] }]]);
+  const respond = (value, status = 200) => Response.json(value, { status });
+  const current = () => trees.get(commits.get(head).tree.sha);
+  const sha = () => String(++sequence);
+  return {
+    files: () => new Map([...current()].map(([name, blob]) => [name, blobs.get(blob)])),
+    conflicts: () => conflicts,
+    writes: () => writes,
+    async fetch(url, options) {
+      const relative = url.split("/civita-geometry-contributions")[1];
+      const body = options.body && JSON.parse(options.body);
+      if (!tokenWorks) return respond({}, 401);
+      if (relative === "") return respond({
+        full_name: "civita-network/civita-geometry-contributions",
+        private: isPrivate, visibility: isPrivate ? "private" : "public", default_branch: "main",
+      });
+      if (relative === "/git/ref/heads/main") {
+        const observed = head;
+        if (collide && initialReads < 2) {
+          initialReads++;
+          if (initialReads === 2) barrier.resolve();
+          await barrier.promise;
+        }
+        return respond({ object: { sha: observed } });
+      }
+      if (relative.startsWith("/contents/")) {
+        const path = relative.slice(10).split("?")[0];
+        const content = blobs.get(current().get(path));
+        return content ? respond({ encoding: "base64", content: content.toString("base64") }) : respond({}, 404);
+      }
+      if (!body) return respond(commits.get(relative.split("/").at(-1)));
+      writes++;
+      if (relative === "/git/blobs") {
+        const id = sha();
+        blobs.set(id, Buffer.from(body.content, "base64"));
+        return respond({ sha: id });
+      }
+      if (relative === "/git/trees") {
+        const id = sha();
+        const tree = new Map(trees.get(body.base_tree));
+        for (const { path, sha } of body.tree) tree.set(path, sha);
+        trees.set(id, tree);
+        return respond({ sha: id });
+      }
+      if (relative === "/git/commits") {
+        const id = sha();
+        commits.set(id, { tree: { sha: body.tree }, parents: body.parents });
+        return respond({ sha: id });
+      }
+      assert.equal(relative, "/git/refs/heads/main");
+      assert.equal(body.force, false);
+      if (commits.get(body.sha).parents[0] !== head) {
+        conflicts++;
+        return respond({}, 422);
+      }
+      head = body.sha;
+      if (loseUpdateResponse) throw new Error("Connection lost after update");
+      return respond({ object: { sha: head } });
+    },
+  };
+}
+
+function handler(mock, options = {}) {
+  return makeHandler({
+    getConfig: () => config, allow: async () => true,
+    persist: (submission, settings) => storeSubmission(submission, settings, mock.fetch),
+    ...options,
+  });
+}
+
+test("stores an existing geometry and optional files atomically, with exact bytes and metadata", async () => {
+  const mock = mockGitHub();
+  const form = formFor();
+  attach(form, "pdf", pdf, "prism-review.pdf");
+  attach(form, "sketch", png, "original.PNG");
+  const response = await handler(mock)(request(form));
+  assert.equal(response.status, 201, await response.clone().text());
+  const { id, name, status } = await response.json();
+  assert.match(id, /^SUB-GEO-\d{4}-[\da-f-]{36}$/);
+  assert.equal(status, "pending");
+  assert.equal(name, "prism");
+  const files = mock.files();
+  const dir = `pending/${id}/`;
+  assert.equal(files.size, 5);
+  assert.equal(files.get(dir + "geometry.json").toString(), JSON.stringify(definition));
+  assert.deepEqual(files.get(dir + "geometry.tex"), source);
+  assert.deepEqual(files.get(dir + "geometry.pdf"), pdf);
+  assert.deepEqual(files.get(dir + "sketch.png"), png);
+  const metadata = JSON.parse(files.get(dir + "submission.json"));
+  assert.equal(metadata.id, id);
+  assert.equal(metadata.contributor.email, "contributor@example.test");
+  assert.equal(metadata.validation.scientificReview, "pending");
+  assert.equal(metadata.files[3].originalFilename, "original.PNG");
+  assert.equal(metadata.files[3].sha256, createHash("sha256").update(png).digest("hex"));
+  assert.equal(metadata.status, "pending");
+  assert.match(metadata.timestamp, /Z$/);
+});
+
+test("permits omitted authoritative allocations and accepts simultaneous copies independently", async () => {
+  const geometry = structuredClone(definition);
+  delete geometry.geometry_type_id;
+  delete geometry.reference_system.figure;
+  const mock = mockGitHub({ collide: true });
+  const submit = handler(mock);
+  const responses = await Promise.all([submit(request(formFor(geometry))), submit(request(formFor(geometry)))]);
+  assert.deepEqual(responses.map(response => response.status), [201, 201]);
+  const ids = await Promise.all(responses.map(async response => (await response.json()).id));
+  assert.notEqual(ids[0], ids[1]);
+  assert(mock.conflicts() > 0);
+  assert.equal(mock.files().size, 6);
+  for (const id of ids) assert.equal(mock.files().get(`pending/${id}/geometry.json`).toString(), JSON.stringify(geometry));
+});
+
+test("validates names, JSON, structure, semantics, filenames, file content, and size before writing", async () => {
+  const cases = [
+    ["name", form => form.set("name", "Bad Name"), /lowercase/],
+    ["mismatch", form => form.set("name", "other_name"), /must match/],
+    ["malformed", form => attach(form, "geometry", "{", "x.json"), /valid UTF-8 JSON/],
+    ["schema", form => attach(form, "geometry", '{"name":"prism"}', "x.json"), /Geometry schema/],
+    ["semantic", form => {
+      const geometry = structuredClone(definition);
+      geometry.parameters.push(geometry.parameters[0]);
+      attach(form, "geometry", JSON.stringify(geometry), "x.json");
+    }, /duplicate independent parameter/],
+    ["expression", form => {
+      const geometry = structuredClone(definition);
+      geometry.derived_parameters = [{ name: "additional", type: "number", description: "Fixture", expression: "unknown + 1", unit: "mm" }];
+      attach(form, "geometry", JSON.stringify(geometry), "x.json");
+    }, /unknown identifier/],
+    ["email", form => form.set("email", "not-an-email"), /valid contributor email/],
+    ["missing", form => form.delete("figure"), /Select a non-empty/],
+    ["extension", form => attach(form, "figure", source, "figure.svg"), /must use/],
+    ["unsafe filename", form => attach(form, "figure", source, "../figure.tex"), /invalid filename/],
+    ["file signature", form => attach(form, "pdf", "not a PDF", "figure.pdf"), /content does not match/],
+    ["file length", form => attach(form, "geometry", Buffer.alloc(128_001), "x.json"), /exceeds/],
+    ["file total", form => {
+      for (const field of ["pdf", "sketch"]) {
+        const bytes = Buffer.alloc(1_900_001, 32);
+        bytes.write("%PDF-1.7");
+        bytes.write("%%EOF", bytes.length - 5);
+        attach(form, field, bytes, field + ".pdf");
+      }
+    }, /combined files/],
+  ];
+  const mock = mockGitHub();
+  for (const [label, change, pattern] of cases) {
+    const form = formFor();
+    change(form);
+    const response = await handler(mock)(request(form));
+    assert.equal(response.status, 422, `${label}: ${await response.clone().text()}`);
+    assert.match((await response.json()).error, pattern, label);
+  }
+  assert.equal(mock.writes(), 0);
+});
+
+test("fails closed on private storage, authentication, rate limit and origin failures", async () => {
+  assert.equal(configuration({}), null);
+  assert.equal((await makeHandler()(request(formFor()))).status, 503);
+  for (const options of [{ isPrivate: false }, { tokenWorks: false }]) {
+    const mock = mockGitHub(options);
+    const response = await handler(mock)(request(formFor()));
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /currently unavailable/);
+    assert.equal(mock.writes(), 0);
+  }
+  const mock = mockGitHub();
+  assert.equal((await handler(mock, { allow: async () => false })(request(formFor()))).status, 429);
+  assert.equal((await handler(mock)(request(formFor(), { origin: "https://wrong.example" }))).status, 403);
+  assert.equal((await handler(mock)(request(formFor(), { "content-length": "4100000" }))).status, 413);
+  assert.equal((await handler(mock)(request(new Blob([Buffer.alloc(4_000_001)]), {
+    "content-type": "multipart/form-data; boundary=example",
+  }))).status, 413);
+  assert.equal(mock.writes(), 0);
+});
+
+test("confirms an ambiguous reference update only when the exact committed manifest is visible", async () => {
+  const mock = mockGitHub({ loseUpdateResponse: true });
+  const response = await handler(mock)(request(formFor()));
+  assert.equal(response.status, 201);
+  const { id } = await response.json();
+  assert(mock.files().has(`pending/${id}/submission.json`));
+});
