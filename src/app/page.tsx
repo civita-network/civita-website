@@ -17,7 +17,7 @@ export default function HomePage() {
         <SectionHeading
           id="applications-heading"
           eyebrow="Scientific applications"
-          title="Explore and Contribute"
+          title="Contribute and Analyze"
           description="Access CIVITA’s scientific applications to explore experimental data, compare computational results, and contribute new research datasets."
         />
         <div className="mt-6 grid gap-4 md:auto-rows-fr md:grid-cols-2 md:gap-5">
