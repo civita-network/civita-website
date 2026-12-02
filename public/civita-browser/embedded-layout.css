@@ -92,6 +92,15 @@
 .geometry-action { display: none; }
 [data-resource="geometry-library"] .geometry-action { display: inline-flex; }
 
+.geometry-suggest-status {
+  flex-basis: 100%;
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+.geometry-suggest-status[hidden] { display: none; }
+.geometry-suggest-status a { color: var(--primary); text-decoration: underline; }
+
 .button.geometry-primary {
   border-color: var(--primary);
   background: var(--primary);

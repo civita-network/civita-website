@@ -1,6 +1,6 @@
 # Geometry Library contributions
 
-The Geometry Library contribution workflow is the first application of CIVITA authentication to a scientific contribution workflow ([CIVITA-ADR-WEB-0001](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-WEB-0001-contribution-principles.md), principles WEB-CONTRIB-01 to WEB-CONTRIB-06; [CIVITA-ADR-0010](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-0010-current-operating-model-and-legal-framework.md); [CIVITA-ADR-INF-0004](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-INF-0004-platform-wide-authentication.md)). The governing principle: **all scientific browsing and contribution preparation remain public, and authentication is required only to submit a proposed contribution.**
+The Geometry Library contribution workflow is the first application of CIVITA authentication to a scientific contribution workflow ([CIVITA-ADR-WEB-0001](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-WEB-0001-contribution-principles.md), principles WEB-CONTRIB-01 to WEB-CONTRIB-06; [CIVITA-ADR-0010](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-0010-current-operating-model-and-legal-framework.md); [CIVITA-ADR-INF-0004](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-INF-0004-platform-wide-authentication.md)). Browsing the library is public. The website checks for verified contribution access to open the suggestion dialog. Contributors can prepare files outside the website, and the server independently authorizes each submission.
 
 ## Where it lives
 
@@ -10,9 +10,9 @@ The Geometry Library contribution workflow is the first application of CIVITA au
 
 ## Visitor-to-contributor interaction
 
-1. A visitor browses the Geometry Library and opens **Suggest New Geometry**. No account is needed.
-2. They enter the proposed name, attach the geometry JSON and TikZ source (optionally a compiled PDF and a sketch), and may add their name, contact email, and comments. **Check files** runs the file-type, size, and JSON checks locally, without an account or an upload.
-3. The dialog checks `GET /api/contributions/access`. If the visitor is not signed in, it explains that submission requires a CIVITA account and offers **Sign in to CIVITA** in a new tab, so the prepared files stay in the dialog. Unverified accounts are asked to verify their email address. After signing in, **I have signed in** re-checks and enables **Submit Geometry**.
+1. A visitor can browse the Geometry Library without an account. **Suggest New Geometry** is visible and disabled until `GET /api/contributions/access` confirms the `candidate_contributions` scope. Signed-out visitors see a link to sign in, and unverified users see a prompt to verify their email.
+2. The website rechecks contribution access before opening the dialog. A contributor can enter the proposed name, attach the geometry JSON and TikZ source (optionally a compiled PDF and a sketch), and add their name, contact email, and comments. **Check files** runs the file-type, size, and JSON checks locally without uploading.
+3. **Submit Geometry** also requires enabled submission intake, reported by `GET /api/geometry-submissions`. If intake is enabled and the session ends with a form open, **Sign in to CIVITA** opens in a new tab and **I have signed in** rechecks access while preserving the prepared files.
 4. Before submitting, the contributor confirms the mandatory acknowledgment:
 
    > By submitting this contribution, I confirm that I am authorized to share the submitted material and that it may be reviewed and, if accepted, published in the relevant CIVITA GitHub repository under its applicable license. I understand that submission does not guarantee acceptance.
@@ -70,4 +70,5 @@ Until both are set, deployments keep intake disabled. The Upstash limiter is ret
 ## Tests
 
 - `tests/geometry-submissions.test.mjs` uses a mocked private repository. It covers authentication outcomes, including the shared account and forged, revoked, and unavailable sessions, with no file read or budget consumed when refused. It also covers the mandatory acknowledgment, optional contact details, the absence of account identifiers, private-repository-only storage, the review issue, and the existing validation, size, type, origin, and rate-limit behavior.
-- `tests/e2e/geometry-contribution.mjs` runs against local Supabase. It covers public browsing and preparation, the sign-in prompt, sign-in in a new tab that keeps the files, the acknowledgment, server-side 401 for anonymous and forged requests, and an authenticated request reaching the rate limiter.
+- `tests/e2e/geometry-access.mjs` uses Playwright against a local website with intake disabled and stubbed access responses. It covers the signed-out, authorized, expired, unavailable, and loading states, and verifies that contributors can check files with submission disabled.
+- `tests/e2e/geometry-contribution.mjs` runs against local Supabase. It covers public browsing, the sign-in prompt, authorized preparation, the acknowledgment, server-side 401 for unauthorized requests, and an authenticated request reaching the rate limiter.

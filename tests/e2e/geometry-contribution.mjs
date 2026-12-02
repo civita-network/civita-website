@@ -58,22 +58,13 @@ await page.locator("#suggest-geometry").waitFor();
 assert.equal((await context.cookies()).length, 0);
 log("the Explore page and the embedded Browser load without an account or cookies");
 
-// Preparation without authentication ---------------------------------------------------
-await page.click("#suggest-geometry");
-await page.locator("#geometry-dialog[open]").waitFor();
-await page.getByText("Sign in to CIVITA to submit.").waitFor();
-assert.equal(await page.locator("#submit-geometry").isDisabled(), true);
-assert.equal(await page.locator("#geometry-sign-in").getAttribute("target"), "_blank");
-assert.equal(await page.locator("#geometry-sign-in").getAttribute("href"), "/login?next=/account");
-assert.match(await page.locator("#geometry-acknowledgment-text").innerText(), /^By submitting this contribution, I confirm that I am authorized to share the submitted material/);
-assert.equal(await page.locator("#geometry-licensing").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/LICENSING.md");
-assert.equal(await page.locator("#geometry-guidelines").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md");
-await page.fill('input[name="name"]', "prism");
-await page.setInputFiles('input[name="geometry"]', new URL("prism.json", fixtures).pathname);
-await page.setInputFiles('input[name="figure"]', new URL("prism.tex", fixtures).pathname);
-await page.click("#check-geometry");
-await page.getByText("Your files passed the local checks.").waitFor();
-log("a visitor can prepare and check files; submission explains that sign-in is required and links to the CIVITA login");
+const signInLink = page.locator("#geometry-suggest-status").getByRole("link", { name: "Sign in" });
+await signInLink.waitFor();
+assert.equal(await page.locator("#geometry-suggest-status").innerText(), "Sign in to suggest a new geometry.");
+assert.equal(await signInLink.getAttribute("href"), "/login");
+assert.equal(await page.locator("#suggest-geometry").isDisabled(), true);
+assert.equal(await page.locator("#geometry-dialog").isVisible(), false);
+log("a visitor can browse the library and is asked to sign in before opening the dialog");
 
 // Server refuses unauthenticated and forged submissions before any upload processing.
 const anonymous = await serverSubmit();
@@ -84,20 +75,25 @@ const forgedIdentity = await fetch(BASE + "/api/geometry-submissions", { method:
 assert.equal(forgedIdentity.status, 401);
 log("unauthenticated, forged-cookie, and client-identity submissions are refused with HTTP 401");
 
-// Sign in in another tab; the prepared files stay in the dialog.
-const loginTab = await context.newPage();
-await loginTab.goto(BASE + "/login?next=/account");
-await loginTab.fill("#email", SHARED);
-await loginTab.fill("#password", PASSWORD);
-await loginTab.click('button[type="submit"]');
-await loginTab.waitForURL(BASE + "/account");
-await loginTab.close();
-await page.click("#geometry-auth-check");
-await page.getByText("Signed in. You can submit your geometry.").waitFor();
-assert.equal(await page.locator('input[name="name"]').inputValue(), "prism");
-assert.equal(await page.locator('input[name="geometry"]').evaluate((input) => input.files.length), 1, "prepared files are kept");
-assert.equal(await page.locator("#submit-geometry").isDisabled(), false);
-log("after signing in in a new tab, the same dialog keeps the prepared files and enables submission");
+await signInLink.click();
+await page.waitForURL(BASE + "/login");
+await page.fill("#email", SHARED);
+await page.fill("#password", PASSWORD);
+await page.click('button[type="submit"]');
+await page.waitForURL(BASE + "/account");
+await page.goto(BASE + "/civita-browser/index.html#geometry-library");
+await page.click("#suggest-geometry");
+await page.locator("#geometry-dialog[open]").waitFor();
+await page.locator("#submit-geometry:enabled").waitFor();
+assert.match(await page.locator("#geometry-acknowledgment-text").innerText(), /^By submitting this contribution, I confirm that I am authorized to share the submitted material/);
+assert.equal(await page.locator("#geometry-licensing").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/LICENSING.md");
+assert.equal(await page.locator("#geometry-guidelines").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md");
+await page.fill('input[name="name"]', "prism");
+await page.setInputFiles('input[name="geometry"]', new URL("prism.json", fixtures).pathname);
+await page.setInputFiles('input[name="figure"]', new URL("prism.tex", fixtures).pathname);
+await page.click("#check-geometry");
+await page.getByText("Your files passed the local checks.").waitFor();
+log("a verified contributor can open the dialog and prepare and check files");
 
 // The acknowledgment is mandatory in the interface.
 await page.click("#submit-geometry");
@@ -125,13 +121,15 @@ assert.match(posted, /name="acknowledgment"\r\n\r\naccepted/);
 assert.doesNotMatch(posted, new RegExp(shared.id), "the browser sends no account identifier");
 log("an acknowledged submission shows its pending identifier; the request carries no account identifier");
 
-// Signed-out after the fact: a session that ends before submitting is reported, and the form is kept.
+// A session that ends before reopening the dialog must be checked again.
 await page.unroute("**/api/geometry-submissions");
 await page.click("#cancel-geometry");
 await context.clearCookies();
 await page.click("#suggest-geometry");
-await page.getByText("Sign in to CIVITA to submit.").waitFor();
-log("a signed-out visitor is asked to sign in again");
+await signInLink.waitFor();
+assert.equal(await page.locator("#suggest-geometry").isDisabled(), true);
+assert.equal(await page.locator("#geometry-dialog").isVisible(), false);
+log("a session that has ended cannot reopen the dialog");
 
 await page.goto(BASE + "/");
 assert.deepEqual(errors, [], "no browser page errors");
