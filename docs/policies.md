@@ -11,7 +11,7 @@ Each version is identified by its number and by the SHA-256 digest of its canoni
 | Terms of Use | 1.0 | `8dfd27c4baaa230ffb7feeaa9c7ec0977f40a24be14864a9b7e36245ce00fcb4` |
 | Privacy Policy | 1.0 | `adf6677c9d105b434dd1990ef438976f71c6c7ee0ba9dcf061bcab3c093d42ef` |
 
-The civita-infrastructure migration `20261203090000_publish_policy_documents_v1.sql` inserts these rows into `infrastructure.policy_documents`. The website treats a version as in effect, and opens registration and reacceptance, only when the database's current version and digest of both documents equal the manifest and the served text still produces the manifest digests. Otherwise the policy pages say the version is not yet in effect and registration stays closed.
+The civita-infrastructure file `supabase/pending/publish_policy_documents_v1.sql` inserts these rows into `infrastructure.policy_documents`. It stays outside `supabase/migrations/` until the policies are approved, and is then released under a new timestamp. The website treats a version as in effect, and opens registration and reacceptance, only when the database's current version and digest of both documents equal the manifest and the served text still produces the manifest digests. Otherwise the policy pages say the version is not yet in effect and registration stays closed.
 
 ## Changing a policy
 

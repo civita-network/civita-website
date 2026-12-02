@@ -59,11 +59,16 @@ test("the Privacy Policy describes retained records and the limits of erasure", 
 // exactly these versions and digests.
 const infrastructure = process.env.CIVITA_INFRASTRUCTURE_PATH ?? fileURLToPath(new URL("../../civita-infrastructure", import.meta.url));
 const migrations = join(infrastructure, "supabase", "migrations");
+// Publication awaiting approval is kept in supabase/pending/, applied after the migrations.
+const pending = join(infrastructure, "supabase", "pending");
 
 test("the infrastructure publication migration matches the manifest", { skip: !existsSync(migrations) && "civita-infrastructure checkout not found" }, () => {
   const published = {};
-  for (const file of readdirSync(migrations).filter((name) => name.endsWith(".sql")).sort()) {
-    const sql = readFileSync(join(migrations, file), "utf8");
+  const files = [migrations, pending]
+    .filter((directory) => existsSync(directory))
+    .flatMap((directory) => readdirSync(directory).filter((name) => name.endsWith(".sql")).sort().map((name) => join(directory, name)));
+  for (const file of files) {
+    const sql = readFileSync(file, "utf8");
     for (const [, type, version, sha256] of sql.matchAll(/\('(terms_of_use|privacy_policy)',\s*'([^']+)',\s*[^,]+,\s*'([0-9a-f]{64})'\)/g)) {
       published[type] = { version, sha256 };
     }

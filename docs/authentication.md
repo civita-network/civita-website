@@ -71,9 +71,19 @@ The gated [production activation checklist](https://github.com/civita-network/ci
 
 Account routes also send `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Cache-Control: private, no-store` from [`src/proxy.ts`](../src/proxy.ts). A password change signs out the account's other sessions. `/auth/confirm` accepts only `signup`, `recovery`, `email_change`, and `invite`.
 
+## Activation checks
+
+`scripts/check-auth-config.mjs` verifies a configuration before activation. It reports ok or FAIL for every requirement and never prints values:
+
+```sh
+node --env-file=<file outside the repository> scripts/check-auth-config.mjs --supabase --database
+```
+
+`--supabase` reads the public Auth settings (sign-up disabled, confirmation required, email as the only provider). `--database` connects as the website's login role with certificate-verified TLS and checks membership, migrations, and privileges inside a `READ ONLY` transaction. The full procedure and the designated-account test plan are in the [readiness assessment](https://github.com/civita-network/civita-infrastructure/blob/main/docs/authentication-readiness.md).
+
 ## Tests
 
-`npm test` runs the unit tests with mocked Supabase and database clients. With `CIVITA_TEST_ADMIN_DATABASE_URL` pointing to a local disposable database, `tests/auth-database.integration.test.mjs` exercises the Phase B functions and `tests/auth-rate-limit.integration.test.mjs` the rate limiter, including concurrent requests and window expiry. Both refuse other hosts.
+`npm test` runs the unit tests with mocked Supabase and database clients. With `CIVITA_TEST_ADMIN_DATABASE_URL` pointing to a local disposable database, `tests/auth-database.integration.test.mjs` exercises the Phase B functions and `tests/auth-rate-limit.integration.test.mjs` the rate limiter, including concurrent requests and window expiry. Both refuse other hosts. `tests/e2e/designated-without-policies.mjs` checks Stage 1 against a local stack without published policies: designated sign-in, recovery, password change, and rate limiting work, while registration and profile completion stay closed.
 
 ## End-to-end verification
 

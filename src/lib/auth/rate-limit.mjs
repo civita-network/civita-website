@@ -101,7 +101,21 @@ export function clientSubject(address) {
 // valid address; anything else, such as a forwarding chain, is treated as
 // unidentified. Outside Vercel there is no trusted address, except a test header
 // named by CIVITA_TRUSTED_CLIENT_IP_HEADER for local development and testing.
+let warnedUnidentified = false;
+
 export function trustedClientAddress(headers, env = process.env) {
+  const address = readTrustedClientAddress(headers, env);
+  // On a production deployment every request should carry a trusted address.
+  // Warn once per server instance so a missing platform header is noticed;
+  // the request is still limited through the shared unidentified subject.
+  if (!address && env.NODE_ENV === "production" && !warnedUnidentified) {
+    warnedUnidentified = true;
+    console.warn("[civita-auth] request without a trusted client address; using the shared unidentified rate-limit subject");
+  }
+  return address;
+}
+
+function readTrustedClientAddress(headers, env) {
   let raw = null;
   if (env.VERCEL === "1") {
     raw = headers.get("x-vercel-forwarded-for");

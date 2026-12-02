@@ -5,7 +5,8 @@
 // Setup (see docs/authentication.md#end-to-end-verification):
 //   1. `supabase start` in civita-infrastructure. Its configuration enables
 //      Auth with the CIVITA email templates, Mailpit on port 54324, and public
-//      sign-up disabled; its migrations publish the 1.0 policies.
+//      sign-up disabled. Then apply the pending policy publication to the local
+//      database only: psql <local> -1 -f supabase/pending/publish_policy_documents_v1.sql
 //   2. Create a login role in civita_app.
 //   3. `npm run build`, then `next start -H 127.0.0.1 -p 3000` with
 //      CIVITA_AUTH_ENABLED=1, CIVITA_AUTH_ALLOW_LOCAL=1,
