@@ -56,7 +56,38 @@ class GitHubError extends Error {
   }
 }
 
-export async function storeSubmission(submission, config, fetcher = fetch) {
+// The review issue is the private, editable review record of a candidate. Optional
+// contact details are kept only here, never in committed files, so they can be
+// removed without rewriting history. No account identifier is ever recorded.
+export function reviewIssue(id, submission) {
+  const contact = submission.contact
+    ? [
+        "",
+        "### Contact (private, for correspondence about this submission only)",
+        ...(submission.contact.name ? [`- Name: ${submission.contact.name}`] : []),
+        ...(submission.contact.email ? [`- Email: ${submission.contact.email}`] : []),
+      ]
+    : ["", "No contact details were provided."];
+  return {
+    title: `Review geometry contribution ${id} (${submission.name})`,
+    body: [
+      `Candidate \`${submission.name}\` is stored in \`pending/${id}/\`. It is not part of the authoritative Geometry Library.`,
+      "",
+      "Automated checks passed: file types and sizes, geometry schema, and library semantics. Scientific and figure design review are pending.",
+      "",
+      "### Review",
+      "- [ ] Inspect the candidate files and `submission.json`.",
+      "- [ ] Verify scientific and technical correctness.",
+      "- [ ] Check consistency with the authoritative schemas in civita-schema and with existing geometries.",
+      "- [ ] Confirm contribution rights and the applicable license.",
+      "- [ ] If approved, prepare the change in civita-schema through the established GitHub workflow and link it here.",
+      "- [ ] Record the outcome here and close this issue (accepted, revision requested, or declined).",
+      ...contact,
+    ].join("\n"),
+  };
+}
+
+export async function storeSubmission(submission, config, fetcher = fetch, log = (message) => console.error(`[geometry] ${message}`)) {
   const deadline = AbortSignal.timeout(48_000);
   async function github(path, method = "GET", body) {
     const response = await fetcher(repository + path, {
@@ -84,6 +115,20 @@ export async function storeSubmission(submission, config, fetcher = fetch) {
 
   const timestamp = new Date().toISOString();
   const id = `SUB-GEO-${timestamp.slice(0, 4)}-${randomUUID()}`;
+  async function recordReview() {
+    // A failure here never undoes the stored candidate; reviewers also find
+    // candidates under pending/ that lack an issue.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        await github("/issues", "POST", reviewIssue(id, submission));
+        return id;
+      } catch {
+        if (deadline.aborted) break;
+      }
+    }
+    log(`review issue not created for ${id}`);
+    return id;
+  }
   const directory = `pending/${id}`;
   const manifest = JSON.stringify({ id, timestamp, status: "pending", ...submission.metadata }, null, 2) + "\n";
   const files = [...submission.files, { path: "submission.json", bytes: Buffer.from(manifest) }];
@@ -104,13 +149,13 @@ export async function storeSubmission(submission, config, fetcher = fetch) {
     try {
       const updated = await github(updatePath, "PATCH", { sha: commit.sha, force: false });
       if (updated.object.sha !== commit.sha) throw new Error("Unexpected update result");
-      return id;
+      return recordReview();
     } catch (error) {
       // A lost response may follow a successful write. Confirm the exact
       // manifest before acknowledging or attempting another reference update.
       try {
         const stored = await github(`/contents/${directory}/submission.json?ref=main`);
-        if (stored.encoding === "base64" && Buffer.from(stored.content, "base64").toString() === manifest) return id;
+        if (stored.encoding === "base64" && Buffer.from(stored.content, "base64").toString() === manifest) return recordReview();
         throw new Error("Unexpected manifest");
       } catch (lookupError) {
         if (!(lookupError instanceof GitHubError) || lookupError.status !== 404) throw lookupError;

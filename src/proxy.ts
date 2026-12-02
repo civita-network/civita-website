@@ -52,5 +52,6 @@ export const config = {
     "/auth/:path*",
     "/api/account/:path*",
     "/api/contributions/:path*",
+    "/api/geometry-submissions",
   ],
 };

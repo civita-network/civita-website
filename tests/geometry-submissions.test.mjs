@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { makeHandler } from "../src/lib/geometry-submissions/handler.mjs";
+import { makeAvailability, makeHandler } from "../src/lib/geometry-submissions/handler.mjs";
 import { configuration, storeSubmission } from "../src/lib/geometry-submissions/storage.mjs";
 
 const root = new URL("./fixtures/geometry/", import.meta.url);
@@ -22,6 +22,7 @@ function formFor(geometry = definition) {
   form.set("fullName", "Synthetic Contributor");
   form.set("email", "contributor@example.test");
   form.set("comments", "Synthetic regression fixture.");
+  form.set("acknowledgment", "accepted");
   attach(form, "geometry", JSON.stringify(geometry), "prism.json");
   attach(form, "figure", source, "prism.tex");
   return form;
@@ -33,7 +34,7 @@ function request(form, headers = {}) {
   });
 }
 
-function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = false, collide = false } = {}) {
+function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = false, collide = false, failIssues = false } = {}) {
   let head = "base";
   let sequence = 0;
   let conflicts = 0;
@@ -44,16 +45,26 @@ function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = 
   const trees = new Map([["base-tree", new Map()]]);
   const commits = new Map([["base", { tree: { sha: "base-tree" }, parents: [] }]]);
   const respond = (value, status = 200) => Response.json(value, { status });
+  const issues = [];
+  const urls = [];
   const current = () => trees.get(commits.get(head).tree.sha);
   const sha = () => String(++sequence);
   return {
     files: () => new Map([...current()].map(([name, blob]) => [name, blobs.get(blob)])),
+    issues,
+    urls,
     conflicts: () => conflicts,
     writes: () => writes,
     async fetch(url, options) {
+      urls.push(url);
       const relative = url.split("/civita-geometry-contributions")[1];
       const body = options.body && JSON.parse(options.body);
       if (!tokenWorks) return respond({}, 401);
+      if (relative === "/issues" && options.method === "POST") {
+        if (failIssues) return respond({}, 502);
+        issues.push(body);
+        return respond({ number: issues.length }, 201);
+      }
       if (relative === "") return respond({
         full_name: "civita-network/civita-geometry-contributions",
         private: isPrivate, visibility: isPrivate ? "private" : "public", default_branch: "main",
@@ -104,9 +115,13 @@ function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = 
   };
 }
 
+// A verified contributor session; the identity must never reach stored material.
+const ACCOUNT = { userId: "6f1d8c1e-4b7a-4c2e-9a51-0d3c2b1a9e7f", email: "development@civita.test" };
+const contributor = async () => ({ allowed: true, identity: ACCOUNT });
+
 function handler(mock, options = {}) {
   return makeHandler({
-    getConfig: () => config, allow: async () => true,
+    getConfig: () => config, authorize: contributor, allow: async () => true,
     persist: (submission, settings) => storeSubmission(submission, settings, mock.fetch),
     ...options,
   });
@@ -132,7 +147,13 @@ test("stores an existing geometry and optional files atomically, with exact byte
   assert.deepEqual(files.get(dir + "sketch.png"), png);
   const metadata = JSON.parse(files.get(dir + "submission.json"));
   assert.equal(metadata.id, id);
-  assert.equal(metadata.contributor.email, "contributor@example.test");
+  assert.equal(metadata.contributor, undefined, "contact details are not committed");
+  assert.equal(metadata.acknowledgment.accepted, true);
+  assert.match(metadata.acknowledgment.text, /^By submitting this contribution, I confirm that I am authorized to share/);
+  assert.equal(mock.issues.length, 1);
+  assert.match(mock.issues[0].title, new RegExp(`Review geometry contribution ${id} \\(prism\\)`));
+  assert.match(mock.issues[0].body, /Email: contributor@example\.test/);
+  assert.match(mock.issues[0].body, /Confirm contribution rights and the applicable license/);
   assert.equal(metadata.validation.scientificReview, "pending");
   assert.equal(metadata.files[3].originalFilename, "original.PNG");
   assert.equal(metadata.files[3].sha256, createHash("sha256").update(png).digest("hex"));
@@ -172,6 +193,8 @@ test("validates names, JSON, structure, semantics, filenames, file content, and 
       attach(form, "geometry", JSON.stringify(geometry), "x.json");
     }, /unknown identifier/],
     ["email", form => form.set("email", "not-an-email"), /valid contributor email/],
+    ["acknowledgment missing", form => form.delete("acknowledgment"), /Confirm the contribution acknowledgment/],
+    ["acknowledgment value", form => form.set("acknowledgment", "true"), /Confirm the contribution acknowledgment/],
     ["missing", form => form.delete("figure"), /Select a non-empty/],
     ["extension", form => attach(form, "figure", source, "figure.svg"), /must use/],
     ["unsafe filename", form => attach(form, "figure", source, "../figure.tex"), /invalid filename/],
@@ -200,6 +223,7 @@ test("validates names, JSON, structure, semantics, filenames, file content, and 
 test("fails closed on private storage, authentication, rate limit and origin failures", async () => {
   assert.equal(configuration({}), null);
   assert.equal((await makeHandler()(request(formFor()))).status, 503);
+  assert.equal((await makeHandler({ getConfig: () => config })(request(formFor()))).status, 503, "fails closed without an authorization check");
   for (const options of [{ isPrivate: false }, { tokenWorks: false }]) {
     const mock = mockGitHub(options);
     const response = await handler(mock)(request(formFor()));
@@ -223,4 +247,106 @@ test("confirms an ambiguous reference update only when the exact committed manif
   assert.equal(response.status, 201);
   const { id } = await response.json();
   assert(mock.files().has(`pending/${id}/submission.json`));
+});
+
+test("submission requires a verified session before any file is read or budget consumed", async () => {
+  for (const [status, code] of [[401, "required"], [403, "verification_required"], [503, "unavailable"]]) {
+    const mock = mockGitHub();
+    let limited = 0;
+    let readBody = false;
+    const body = new ReadableStream({ pull() { readBody = true; throw new Error("the upload must not be read"); } }, { highWaterMark: 0 });
+    const upload = new Request(config.origin + "/api/geometry-submissions", {
+      method: "POST", body, duplex: "half",
+      headers: { origin: config.origin, "content-type": "multipart/form-data; boundary=example" },
+    });
+    const response = await handler(mock, {
+      authorize: async () => ({ allowed: false, status, message: "denied" }),
+      allow: async () => { limited += 1; return true; },
+    })(upload);
+    assert.equal(response.status, status);
+    assert.equal((await response.json()).authentication, code);
+    assert.equal(limited, 0, "no submission budget is consumed");
+    assert.equal(readBody, false, "no upload is read");
+    assert.equal(mock.writes(), 0);
+  }
+  const thrown = await handler(mockGitHub(), { authorize: async () => { throw new Error("auth down"); } })(request(formFor()));
+  assert.equal(thrown.status, 503);
+});
+
+test("contact details are optional and no account identity is stored", async () => {
+  const mock = mockGitHub();
+  const form = formFor();
+  form.delete("fullName");
+  form.delete("email");
+  form.set("comments", "Prepared with the shared development account.");
+  const response = await handler(mock)(request(form));
+  assert.equal(response.status, 201, await response.clone().text());
+  assert.match(mock.issues[0].body, /No contact details were provided/);
+  const stored = [...mock.files().values()].map((bytes) => bytes.toString("latin1")).join("\n") + JSON.stringify(mock.issues);
+  assert.doesNotMatch(stored, new RegExp(ACCOUNT.userId), "no authentication UUID in scientific files or the review record");
+  assert.doesNotMatch(stored, /development@civita\.test/, "no account email");
+  const forged = formFor();
+  forged.set("userId", ACCOUNT.userId);
+  assert.equal((await handler(mockGitHub())(request(forged))).status, 422, "identity fields are refused");
+});
+
+test("candidates are written only to the private contributions repository", async () => {
+  const mock = mockGitHub();
+  assert.equal((await handler(mock)(request(formFor()))).status, 201);
+  assert.ok(mock.urls.length > 0);
+  for (const url of mock.urls) assert.ok(url.startsWith("https://api.github.com/repos/civita-network/civita-geometry-contributions"), url);
+  assert.ok([...mock.files().keys()].every((path) => path.startsWith("pending/")), "candidates stay under pending/");
+});
+
+test("a failed review issue does not undo a stored candidate", async () => {
+  const mock = mockGitHub({ failIssues: true });
+  const response = await handler(mock)(request(formFor()));
+  assert.equal(response.status, 201);
+  const { id } = await response.json();
+  assert.ok(mock.files().has(`pending/${id}/submission.json`));
+  assert.equal(mock.issues.length, 0);
+});
+
+test("submissions are available only when storage and authentication are configured", async () => {
+  const read = async (options) => (await makeAvailability(options)()).json();
+  assert.equal((await read({ getConfig: () => config, authEnabled: () => true })).enabled, true);
+  assert.equal((await read({ getConfig: () => config, authEnabled: () => false })).enabled, false);
+  assert.equal((await read({ getConfig: () => null, authEnabled: () => true })).enabled, false);
+  assert.equal((await read()).enabled, false, "disabled by default");
+});
+
+// The production wiring: authorizeContributor() with the request's Supabase session.
+import { authorizeContributor } from "../src/lib/auth/contributor.mjs";
+import { fakeSupabase, SHARED_EMAIL, USER } from "./auth-support.mjs";
+
+function withSession(mock, supabase, options = {}) {
+  return handler(mock, { authorize: () => authorizeContributor(supabase), ...options });
+}
+
+test("verified sessions, including the shared development account, can submit candidates", async () => {
+  for (const supabase of [fakeSupabase(), fakeSupabase({ user: { id: USER, email: SHARED_EMAIL, email_confirmed_at: "2026-12-01T00:00:00Z" } })]) {
+    const mock = mockGitHub();
+    const response = await withSession(mock, supabase)(request(formFor()));
+    assert.equal(response.status, 201, await response.clone().text());
+    const stored = [...mock.files().values()].map((bytes) => bytes.toString("latin1")).join("\n") + JSON.stringify(mock.issues);
+    assert.doesNotMatch(stored, new RegExp(USER));
+    assert.doesNotMatch(stored, new RegExp(SHARED_EMAIL.replace(".", "\\.")));
+  }
+});
+
+test("missing, unverified, forged, revoked, and unavailable sessions are refused", async () => {
+  const cases = [
+    [fakeSupabase({ user: null }), 401],
+    [fakeSupabase({ claims: null }), 401],
+    [fakeSupabase({ claims: { sub: "0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d" } }), 401],
+    [fakeSupabase({ userError: { status: 403, code: "session_not_found" } }), 401],
+    [fakeSupabase({ user: { id: USER, email: "a@example.test", email_confirmed_at: null } }), 403],
+    [fakeSupabase({ userError: { name: "AuthRetryableFetchError", status: 0 } }), 503],
+  ];
+  for (const [supabase, status] of cases) {
+    const mock = mockGitHub();
+    const response = await withSession(mock, supabase)(request(formFor()));
+    assert.equal(response.status, status);
+    assert.equal(mock.writes(), 0);
+  }
 });

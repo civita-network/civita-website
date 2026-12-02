@@ -1,4 +1,11 @@
 export const requestLimit = 4_000_000;
+
+// Mandatory contribution acknowledgment (WEB-CONTRIB). The dialog shows this text,
+// the server requires acknowledgment=accepted, and the submission record keeps it.
+export const acknowledgment = "By submitting this contribution, I confirm that I am authorized to share the submitted material and that it may be reviewed and, if accepted, published in the relevant CIVITA GitHub repository under its applicable license. I understand that submission does not guarantee acceptance.";
+export const acknowledgmentVersion = "2026-12-02";
+export const licensingPolicyUrl = "https://github.com/civita-network/civita/blob/main/LICENSING.md";
+export const contributionGuidelinesUrl = "https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md";
 export const fileLimit = 3_800_000;
 export const uploads = {
   geometry: { label: "Geometry JSON", required: true, extensions: ["json"], limit: 128_000 },

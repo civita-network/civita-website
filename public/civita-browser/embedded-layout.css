@@ -160,3 +160,27 @@
 #geometry-name-feedback { color: var(--error); font-size: .85rem; }
 #geometry-name-feedback:empty { display: none; }
 #geometry-result[data-error] { color: var(--error); }
+
+/* Sign-in notice and mandatory acknowledgment for geometry submission. */
+.geometry-auth {
+  display: grid;
+  gap: .5rem;
+  padding: .75rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  font-size: .875rem;
+}
+.geometry-auth[hidden] { display: none; }
+.geometry-auth-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.geometry-auth-actions a.button { text-decoration: none; }
+.geometry-auth-actions a[hidden] { display: none; }
+.geometry-acknowledgment {
+  display: flex;
+  gap: .6rem;
+  align-items: flex-start;
+  max-width: 66ch;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.geometry-acknowledgment input { flex: none; margin-top: .2rem; }

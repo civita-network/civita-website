@@ -7,9 +7,18 @@ const json = (data, status = 200) => Response.json(data, {
   status, headers: { "Cache-Control": "no-store" },
 });
 
-export function availability() {
-  return json({ enabled: Boolean(configuration()), namePattern });
+/**
+ * Submission requires both private storage and CIVITA authentication to be configured.
+ * @param {{ getConfig?: () => any, authEnabled?: () => boolean }} [options]
+ */
+export function makeAvailability({ getConfig = configuration, authEnabled = () => false } = {}) {
+  return function availability() {
+    return json({ enabled: Boolean(getConfig()) && authEnabled() === true, namePattern });
+  };
 }
+
+const notWired = { allowed: false, status: 503, message: unavailable };
+const authenticationCode = { 401: "required", 403: "verification_required", 503: "unavailable" };
 
 async function readForm(request, contentType) {
   const reader = request.body.getReader();
@@ -32,7 +41,19 @@ async function readForm(request, contentType) {
   return new Response(Buffer.concat(chunks, size), { headers: { "Content-Type": contentType } }).formData();
 }
 
-export function makeHandler({ getConfig = configuration, allow = admit, persist = storeSubmission } = {}) {
+// `authorize()` returns { allowed: true } or { allowed: false, status, message },
+// normally authorizeContributor() for the request's Supabase session. It runs
+// before the submission rate limiter and before the upload is read, so
+// unauthenticated requests consume no submission budget and no file is processed.
+/**
+ * @param {{
+ *   getConfig?: () => any,
+ *   authorize?: (request?: Request) => Promise<{ allowed: boolean, status?: number, message?: string }>,
+ *   allow?: (request: Request, config: any) => Promise<boolean>,
+ *   persist?: (submission: any, config: any) => Promise<string>,
+ * }} [options]
+ */
+export function makeHandler({ getConfig = configuration, authorize = async () => notWired, allow = admit, persist = storeSubmission } = {}) {
   return async function submit(request) {
     const config = getConfig();
     if (!config) return json({ error: unavailable }, 503);
@@ -45,6 +66,17 @@ export function makeHandler({ getConfig = configuration, allow = admit, persist 
     }
     const length = Number(request.headers.get("content-length"));
     if (length > requestLimit) return json({ error: "The upload exceeds 4 MB." }, 413);
+
+    let access;
+    try {
+      access = await authorize(request);
+    } catch {
+      access = notWired;
+    }
+    if (!access?.allowed) {
+      const status = [401, 403].includes(access?.status) ? access.status : 503;
+      return json({ error: access?.message ?? unavailable, authentication: authenticationCode[status] }, status);
+    }
 
     try {
       if (!await allow(request, config)) {

@@ -1,6 +1,6 @@
 import Ajv2020 from "ajv/dist/2020.js";
 import { createHash } from "node:crypto";
-import { decodeText, fileLimit, readGeometry, uploadExtension, uploads } from "../../../public/civita-browser/geometry-protocol.mjs";
+import { acknowledgment, acknowledgmentVersion, decodeText, fileLimit, readGeometry, uploadExtension, uploads } from "../../../public/civita-browser/geometry-protocol.mjs";
 import schema from "./upstream/contribution.schema.json" with { type: "json" };
 import specification from "./upstream/specification.json" with { type: "json" };
 import { validateLibrarySemantics } from "./upstream/geometry_library_validation.mjs";
@@ -46,7 +46,7 @@ function isFigure(bytes, extension) {
 export async function validateSubmission(form) {
   const seen = new Set();
   for (const key of form.keys()) {
-    if (seen.has(key) || !(Object.hasOwn(uploads, key) || ["name", "fullName", "email", "comments"].includes(key))) {
+    if (seen.has(key) || !(Object.hasOwn(uploads, key) || ["name", "fullName", "email", "comments", "acknowledgment"].includes(key))) {
       throw new ValidationError("The form contains an unexpected or repeated field.");
     }
     seen.add(key);
@@ -55,9 +55,15 @@ export async function validateSubmission(form) {
   if (form.get("name") !== name || !identifier.test(name)) {
     throw new ValidationError("Use lowercase letters, digits and underscores, starting with a letter.");
   }
-  const fullName = text(form, "fullName", "Contributor full name", 160);
-  const email = text(form, "email", "Contributor email", 254);
-  if (!/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(email)) {
+  if (form.get("acknowledgment") !== "accepted") {
+    throw new ValidationError("Confirm the contribution acknowledgment to submit.", "acknowledgment");
+  }
+  // Attribution and correspondence details are optional and self-reported: the
+  // signed-in account (possibly a shared development account) does not identify
+  // the individual contributor.
+  const fullName = text(form, "fullName", "Contributor name", 160, false);
+  const email = text(form, "email", "Contributor email", 254, false);
+  if (email && !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(email)) {
     throw new ValidationError("Enter a valid contributor email address.");
   }
   const comments = text(form, "comments", "Additional comments", 3000, false);
@@ -107,13 +113,17 @@ export async function validateSubmission(form) {
   });
   if (!semantic.valid) throw new ValidationError(semantic.errors[0].message.slice(0, 700), "semantics");
 
+  // Optional contact details are returned separately: storage keeps them only in the
+  // private, editable review issue, never in committed files.
+  const contact = fullName || email ? { ...(fullName && { name: fullName }), ...(email && { email }) } : null;
   return {
     name,
     files,
+    contact,
     metadata: {
       proposedName: name,
-      contributor: { fullName, email },
       ...(comments && { comments }),
+      acknowledgment: { version: acknowledgmentVersion, text: acknowledgment, accepted: true },
       specifications: {
         repository: "civita-network/civita-schema",
         revision: specification.revision,

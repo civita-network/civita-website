@@ -74,7 +74,8 @@ to contribution workflows. Accounts are provisioned by the maintainer;
 self-registration is disabled. Authentication stays disabled until
 `CIVITA_AUTH_ENABLED=1` and the server-side settings in `.env.example` are
 configured. See [the authentication guide](docs/authentication.md) and
-[contribution integration notes](docs/contribution-integration.md).
+[Geometry Library contributions](docs/contribution-integration.md): browsing and
+preparing a geometry are public, and submitting one requires a signed-in account.
 
 ## Project layout
 
