@@ -66,6 +66,15 @@ After `npm ci`, run `node scripts/sync-working-group.mjs` to sync locally or
 reductions of more than 20% fail synchronization and preserve the existing
 roster.
 
+## Accounts and authentication
+
+CIVITA accounts (registration, sign-in, verification, recovery, profiles, policy
+acceptance, MFA, and account deletion) are implemented but stay disabled until
+`CIVITA_AUTH_ENABLED=1` and the server-side settings in `.env.example` are
+configured. Registration remains closed by default. See
+[the authentication guide](docs/authentication.md) for the security model,
+required Supabase settings, and tests.
+
 ## Project layout
 
 - `src/app/` contains Home, Explore, Contribute, Documentation, and About. The

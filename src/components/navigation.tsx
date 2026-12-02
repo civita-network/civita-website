@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { navigation } from "@/config/site";
+import { AccountLink } from "./account-link";
 
 function NavigationLinks({
   className,
@@ -28,6 +29,10 @@ function NavigationLinks({
           </Link>
         </li>
       ))}
+      <AccountLink
+        onNavigate={onNavigate}
+        className="flex min-h-11 items-center rounded-md border border-accent px-3 py-2 text-sm font-semibold text-primary hover:bg-lavender"
+      />
     </ul>
   );
 }
