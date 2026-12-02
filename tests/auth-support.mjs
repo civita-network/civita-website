@@ -1,5 +1,3 @@
-import { POLICY_DIGESTS, POLICY_VERSIONS } from "../src/lib/auth/policies.mjs";
-
 // Test doubles for the authentication modules. They record every call so tests
 // can assert which identities reach Supabase.
 
@@ -7,13 +5,6 @@ export const USER = "6f1d8c1e-4b7a-4c2e-9a51-0d3c2b1a9e7f";
 export const OTHER = "0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d";
 export const NOW = 1_800_000_000;
 export const SHARED_EMAIL = "development@civita.test";
-
-export const PUBLISHED = Object.freeze({
-  termsOfUse: POLICY_VERSIONS.termsOfUse,
-  privacyPolicy: POLICY_VERSIONS.privacyPolicy,
-  termsOfUseSha256: POLICY_DIGESTS.termsOfUse,
-  privacyPolicySha256: POLICY_DIGESTS.privacyPolicy,
-});
 
 export function form(entries) {
   const data = new FormData();

@@ -1,6 +1,7 @@
 /node_modules/
 /.next/
 /out/
+/src/data/policies.generated.*
 /.vercel/
 /.env*
 !/.env.example

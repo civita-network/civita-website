@@ -39,3 +39,45 @@
   max-width: none;
   padding: 0;
 }
+
+@layer components {
+  .policy-copy {
+    @apply space-y-4 leading-relaxed wrap-anywhere;
+  }
+
+  .policy-copy h2 {
+    @apply mt-8 text-2xl font-semibold text-primary;
+  }
+
+  .policy-copy h3 {
+    @apply mt-6 text-xl font-semibold text-primary;
+  }
+
+  .policy-copy a {
+    @apply text-primary underline underline-offset-4 hover:decoration-2;
+  }
+
+  .policy-copy ul {
+    @apply list-disc ps-6;
+  }
+
+  .policy-copy ol {
+    @apply list-decimal ps-6;
+  }
+
+  .policy-copy table {
+    @apply w-full min-w-lg border-collapse text-sm;
+  }
+
+  .policy-copy tbody {
+    @apply bg-surface;
+  }
+
+  .policy-copy :is(th, td) {
+    @apply border border-border px-4 py-2 text-start align-top;
+  }
+
+  .policy-copy th {
+    @apply bg-lavender text-primary;
+  }
+}
