@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { authConfiguration, safeNextPath } from "@/lib/auth/config.mjs";
 import { createSupabase } from "@/lib/auth/server";
 
-const TYPES = new Set<EmailOtpType>(["signup", "email", "recovery", "email_change", "invite"]);
+// Magic-link sign-in ("email", "magiclink") is not offered: CIVITA signs in with a password.
+const TYPES = new Set<EmailOtpType>(["signup", "recovery", "email_change", "invite"]);
 
 // Verification target for Supabase email links: signup confirmation, password
 // recovery, and email change. The email templates must link here with

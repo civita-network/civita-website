@@ -1,3 +1,5 @@
+import { POLICY_DIGESTS, POLICY_VERSIONS } from "../src/lib/auth/policies.mjs";
+
 // Test doubles for the authentication modules. They record every call so tests
 // can assert which identities reach Supabase and the database.
 
@@ -14,7 +16,6 @@ export function form(entries) {
 export function fakeSupabase({
   user = { id: USER, email: "researcher@example.test" },
   claims = { sub: USER, aal: "aal1", session_id: "s1", amr: [{ method: "password", timestamp: NOW - 60 }] },
-  signUpUser = { id: USER, identities: [{ id: "identity" }] },
   signInError = null,
   levels = { currentLevel: "aal1", nextLevel: "aal1" },
   factors = [],
@@ -32,10 +33,6 @@ export function fakeSupabase({
       async getClaims() {
         record("getClaims");
         return claims ? { data: { claims }, error: null } : { data: null, error: { message: "invalid" } };
-      },
-      async signUp(args) {
-        record("signUp", args);
-        return { data: { user: signUpUser }, error: null };
       },
       async signInWithPassword(args) {
         record("signInWithPassword", args);
@@ -97,7 +94,14 @@ export function status(overrides = {}) {
   };
 }
 
-export function fakeStore({ accountStatus = status(), policies = { termsOfUse: "0.1-draft", privacyPolicy: "0.1-draft" }, fail = null } = {}) {
+export const PUBLISHED = Object.freeze({
+  termsOfUse: POLICY_VERSIONS.termsOfUse,
+  privacyPolicy: POLICY_VERSIONS.privacyPolicy,
+  termsOfUseSha256: POLICY_DIGESTS.termsOfUse,
+  privacyPolicySha256: POLICY_DIGESTS.privacyPolicy,
+});
+
+export function fakeStore({ accountStatus = status(), policies = PUBLISHED, fail = null } = {}) {
   const calls = [];
   const method = (name, result) => async (...args) => {
     calls.push([name, ...args]);
@@ -118,14 +122,20 @@ export function fakeStore({ accountStatus = status(), policies = { termsOfUse: "
   };
 }
 
-export function deps(overrides = {}) {
+export function deps(overrides = {}, { createResult = { userId: USER } } = {}) {
   const adminCalls = [];
+  const created = [];
   return {
     supabase: fakeSupabase(),
     store: fakeStore(),
     config: { siteOrigin: "https://civita.network", registration: { mode: "open", allowlist: new Set() } },
     admin: {
       calls: adminCalls,
+      created,
+      async createUser(email, password) {
+        created.push({ email, password });
+        return createResult;
+      },
       async deleteUser(userId) {
         adminCalls.push(userId);
       },

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as operations from "../src/lib/auth/operations.mjs";
-import { NOW, OTHER, USER, deps, fakeStore, fakeSupabase, form, sqlError, status } from "./auth-support.mjs";
+import { NOW, OTHER, PUBLISHED, USER, deps, fakeStore, fakeSupabase, form, sqlError, status } from "./auth-support.mjs";
 
 const registration = {
   firstName: "Ada",
@@ -12,8 +12,8 @@ const registration = {
   password: "correct horse battery",
   passwordConfirmation: "correct horse battery",
   acceptPolicies: "on",
-  termsVersion: "0.1-draft",
-  privacyVersion: "0.1-draft",
+  termsVersion: "1.0",
+  privacyVersion: "1.0",
   // A hostile client field that must be ignored.
   userId: OTHER,
 };
@@ -24,17 +24,18 @@ function called(recorder, name) {
   return recorder.calls.filter(([call]) => call === name);
 }
 
-test("registration creates the Auth user and registers the UUID returned by Supabase", async () => {
-  const d = deps({ supabase: fakeSupabase({ signUpUser: { id: USER, identities: [{}] } }) });
+test("registration creates the Auth user server-side and registers the UUID Supabase returns", async () => {
+  const d = deps();
   const result = await operations.registerResearcher(d, form(registration));
   assert.equal(result.ok, true);
-  const [[, signUp]] = called(d.supabase, "signUp");
-  assert.equal(signUp.email, "ada@example.test");
-  assert.equal(signUp.options.emailRedirectTo, "https://civita.network/auth/confirm?next=/account");
+  assert.deepEqual(d.admin.created, [{ email: "ada@example.test", password: "correct horse battery" }]);
+  assert.equal(called(d.supabase, "signUp").length, 0, "the public sign-up endpoint is not used");
+  const [[, resend]] = called(d.supabase, "resend");
+  assert.deepEqual(resend, { type: "signup", email: "ada@example.test", options: { emailRedirectTo: "https://civita.network/auth/confirm?next=/account" } });
   const [[, userId, profile, versions]] = called(d.store, "register");
   assert.equal(userId, USER, "never the client-submitted userId");
   assert.equal(profile.lastName, "Lovelace");
-  assert.deepEqual(versions, { termsOfUse: "0.1-draft", privacyPolicy: "0.1-draft" });
+  assert.deepEqual(versions, { termsOfUse: "1.0", privacyPolicy: "1.0" });
 });
 
 test("registration stays closed unless the configured mode admits the email", async () => {
@@ -46,7 +47,7 @@ test("registration stays closed unless the configured mode admits the email", as
     d.config = { ...d.config, registration: registrationConfig };
     const result = await operations.registerResearcher(d, form(registration));
     assert.equal(result.ok, false);
-    assert.equal(called(d.supabase, "signUp").length, 0);
+    assert.equal(d.admin.created.length, 0);
   }
   const d = deps();
   d.config = { ...d.config, registration: { mode: "allowlist", allowlist: new Set(["ada@example.test"]) } };
@@ -54,27 +55,32 @@ test("registration stays closed unless the configured mode admits the email", as
 });
 
 test("registration requires the website's policy versions to be current", async () => {
-  const unpublished = deps({ store: fakeStore({ policies: { termsOfUse: null, privacyPolicy: null } }) });
+  const unpublished = deps({ store: fakeStore({ policies: { termsOfUse: null, privacyPolicy: null, termsOfUseSha256: null, privacyPolicySha256: null } }) });
   assert.equal((await operations.registerResearcher(unpublished, form(registration))).ok, false);
-  const newer = deps({ store: fakeStore({ policies: { termsOfUse: "0.1-draft", privacyPolicy: "0.2" } }) });
+  const newer = deps({ store: fakeStore({ policies: { ...PUBLISHED, privacyPolicy: "1.1" } }) });
   assert.equal((await operations.registerResearcher(newer, form(registration))).ok, false);
+  const otherText = deps({ store: fakeStore({ policies: { ...PUBLISHED, termsOfUseSha256: "0".repeat(64) } }) });
+  assert.equal((await operations.registerResearcher(otherText, form(registration))).ok, false, "same version, different text");
   const stale = deps();
   assert.equal((await operations.registerResearcher(stale, form({ ...registration, privacyVersion: "0.0" }))).ok, false);
-  for (const d of [unpublished, newer, stale]) assert.equal(called(d.supabase, "signUp").length, 0);
+  for (const d of [unpublished, newer, otherText, stale]) assert.equal(d.admin.created.length, 0);
 });
 
-test("registration responds identically for an existing email", async () => {
-  const d = deps({ supabase: fakeSupabase({ signUpUser: { id: OTHER, identities: [] } }) });
+test("registration responds identically for an existing email and sends nothing", async () => {
+  const d = deps({}, { createResult: { error: "email_exists" } });
   const fresh = await operations.registerResearcher(deps(), form(registration));
   const existing = await operations.registerResearcher(d, form(registration));
   assert.deepEqual(existing, fresh);
   assert.equal(called(d.store, "register").length, 0);
+  assert.equal(called(d.supabase, "resend").length, 0);
+  const weak = await operations.registerResearcher(deps({}, { createResult: { error: "weak_password" } }), form(registration));
+  assert.equal(weak.errors.password, "Choose a stronger password.");
 });
 
 test("profile completion uses the session identity and the registration gate", async () => {
   const noAccount = status({ accountExists: false, accountActive: false, profileComplete: false, policiesCurrent: false });
   const d = deps({ store: fakeStore({ accountStatus: noAccount }) });
-  const data = form({ ...profileForm, acceptPolicies: "on", termsVersion: "0.1-draft", privacyVersion: "0.1-draft" });
+  const data = form({ ...profileForm, acceptPolicies: "on", termsVersion: "1.0", privacyVersion: "1.0" });
   assert.equal((await operations.completeRegistration(d, data)).ok, true);
   assert.equal(called(d.store, "register")[0][1], USER);
 
@@ -99,13 +105,13 @@ test("profile updates apply to the verified session user only", async () => {
 
 test("policy reacceptance records both current versions for the session user", async () => {
   const d = deps();
-  const result = await operations.acceptCurrentPolicies(d, form({ acceptPolicies: "on", termsVersion: "0.1-draft", privacyVersion: "0.1-draft" }));
+  const result = await operations.acceptCurrentPolicies(d, form({ acceptPolicies: "on", termsVersion: "1.0", privacyVersion: "1.0" }));
   assert.equal(result.ok, true);
   assert.deepEqual(called(d.store, "acceptPolicy").map((call) => call.slice(1)), [
-    [USER, "terms_of_use", "0.1-draft"],
-    [USER, "privacy_policy", "0.1-draft"],
+    [USER, "terms_of_use", "1.0"],
+    [USER, "privacy_policy", "1.0"],
   ]);
-  assert.equal((await operations.acceptCurrentPolicies(deps(), form({ termsVersion: "0.1-draft", privacyVersion: "0.1-draft" }))).ok, false);
+  assert.equal((await operations.acceptCurrentPolicies(deps(), form({ termsVersion: "1.0", privacyVersion: "1.0" }))).ok, false);
 });
 
 test("sign-in routes MFA users to verification and incomplete accounts to profile completion", async () => {
@@ -184,6 +190,7 @@ test("password changes require the current password unless authentication is rec
   const recovery = deps({ supabase: fakeSupabase({ claims: { sub: USER, aal: "aal1", amr: [{ method: "otp", timestamp: NOW - 30 }] } }) });
   assert.equal((await operations.changePassword(recovery, form(change))).ok, true);
   assert.deepEqual(called(recovery.supabase, "updateUser")[0][1], { password: change.password });
+  assert.deepEqual(called(recovery.supabase, "signOut")[0][1], { scope: "others" }, "other sessions end after a password change");
 });
 
 test("email changes require the current password", async () => {

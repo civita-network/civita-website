@@ -9,7 +9,7 @@ const STATUS_SQL = `SELECT user_id, account_exists, account_active, email_verifi
   profile_complete, policies_current, is_administrator
   FROM infrastructure.get_account_status($1::uuid)`;
 
-const CURRENT_POLICIES_SQL = `SELECT DISTINCT ON (document_type) document_type, version
+const CURRENT_POLICIES_SQL = `SELECT DISTINCT ON (document_type) document_type, version, content_sha256
   FROM infrastructure.policy_documents
   WHERE effective_at <= pg_catalog.now()
   ORDER BY document_type, effective_at DESC`;
@@ -42,10 +42,16 @@ export function createAccountStore(query) {
 
     async currentPolicies() {
       const { rows } = await query(CURRENT_POLICIES_SQL, []);
-      const versions = { termsOfUse: null, privacyPolicy: null };
+      const versions = { termsOfUse: null, privacyPolicy: null, termsOfUseSha256: null, privacyPolicySha256: null };
       for (const row of rows) {
-        if (row.document_type === "terms_of_use") versions.termsOfUse = row.version;
-        if (row.document_type === "privacy_policy") versions.privacyPolicy = row.version;
+        if (row.document_type === "terms_of_use") {
+          versions.termsOfUse = row.version;
+          versions.termsOfUseSha256 = row.content_sha256;
+        }
+        if (row.document_type === "privacy_policy") {
+          versions.privacyPolicy = row.version;
+          versions.privacyPolicySha256 = row.content_sha256;
+        }
       }
       return versions;
     },

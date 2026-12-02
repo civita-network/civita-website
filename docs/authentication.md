@@ -6,7 +6,9 @@ The website implements Phase C of [CIVITA-ADR-INF-0004](https://github.com/civit
 
 Authentication is off unless `CIVITA_AUTH_ENABLED=1` and every variable in [`.env.example`](../.env.example) is set and valid. While off, every account page returns 404, `/api/account/session` reports `{"enabled": false}`, the navigation shows no account link, and the proxy does nothing. Public pages are unaffected and remain statically rendered.
 
-Registration has its own switch, `CIVITA_REGISTRATION`, which defaults to `closed`. `allowlist` admits only the addresses in `CIVITA_REGISTRATION_ALLOWLIST`, for designated test accounts. `open` enables public registration and requires separate maintainer approval. Registration also stays closed until the database's current Terms of Use and Privacy Policy versions equal the versions in [`src/lib/auth/policies.mjs`](../src/lib/auth/policies.mjs), so users always accept the text the website shows.
+Registration has its own switch, `CIVITA_REGISTRATION`, which defaults to `closed`. `allowlist` admits only the addresses in `CIVITA_REGISTRATION_ALLOWLIST`, for designated test accounts. `open` enables public registration and requires separate maintainer approval. Registration also stays closed until the database's current Terms of Use and Privacy Policy versions and SHA-256 digests equal the text the website serves ([policy procedure](policies.md)), so users always accept exactly the text they were shown.
+
+Registration creates the Supabase Auth user server-side with the secret key (`auth.admin.createUser`) and then sends the confirmation email, so Supabase's public sign-up endpoint can stay disabled. Only the website's registration checks create users.
 
 ## Pages
 
@@ -43,16 +45,11 @@ If step 3 fails, the account is already inactive, so every protected check denie
 
 Deleting a user directly in the Supabase dashboard (or through the Auth admin API without the website) skips step 2. The foreign keys remove the profile and any administrator assignment, and the account becomes inactive because its Auth user is gone. However, `accounts.deleted_at` stays empty and no `account.deleted` audit event is written. Remove accounts through the website. If a dashboard deletion happens, record it with `record_administrative_action` and a documented reason.
 
-## Required Supabase configuration (production, maintainer approval required)
+## Required Supabase and production configuration
 
-- Auth URL configuration: Site URL `https://civita.network` and the redirect URL `https://civita.network/auth/confirm`.
-- Email confirmations enabled and secure email change (double confirmation) enabled.
-- Email templates for confirmation, recovery, and email change must link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=<signup|recovery|email_change>`. CIVITA branding and the Resend SMTP integration are Phase D.
-- Minimum password length 12. Leave **Secure password change** off or accept that Supabase may additionally require a recent sign-in.
-- TOTP MFA enabled.
-- Session lifetimes per AUTH-03: one-hour access tokens, seven-day inactivity timeout, thirty-day time-box.
-- The Supabase setting **Allow new users to sign up** stays controlled by the maintainer. While it is on, anyone holding the public key could create an Auth user directly. Such a user cannot obtain a CIVITA account unless the website's registration mode admits the address.
-- The Data API stays disabled.
+The gated [production activation checklist](https://github.com/civita-network/civita-infrastructure/blob/main/docs/authentication-activation.md) in civita-infrastructure lists every Supabase Auth, Resend, database, and Vercel setting, with the security issues still open. In summary: Site URL `https://civita.network` with only `/auth/confirm` as a redirect URL; public sign-up off; email confirmation and secure email change on; one-hour links; minimum password length 12; TOTP MFA; the CIVITA templates from `civita-infrastructure/supabase/templates/`; the AUTH-03 session lifetimes; and Resend SMTP for `accounts@civita.network`.
+
+Account routes also send `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Cache-Control: private, no-store` from [`src/proxy.ts`](../src/proxy.ts). A password change signs out the account's other sessions. `/auth/confirm` accepts only `signup`, `recovery`, `email_change`, and `invite`.
 
 ## Tests
 
@@ -62,4 +59,4 @@ Deleting a user directly in the Supabase dashboard (or through the Auth admin AP
 
 [`tests/e2e/auth-flow.mjs`](../tests/e2e/auth-flow.mjs) drives a browser through registration outside and inside the allowlist, validation, email verification and link reuse, cookie flags, profile editing with a forged `userId` field, global sign-out, sign-in, password recovery, TOTP enrollment, the MFA challenge and an attempt to skip it, account deletion with retained provenance, sign-in after deletion, and hostile redirect parameters. It runs only against a local Supabase stack and refuses hosted databases.
 
-Start the stack from a scratch copy of `civita-infrastructure` so the repository configuration stays unchanged. In the copy's `supabase/config.jsonc`, use a separate `project_id`, enable Auth with `site_url` `http://127.0.0.1:3000`, `enable_confirmations: true`, `minimum_password_length: 12`, TOTP enroll and verify, `local_smtp` on port 54324, and templates for `confirmation`, `recovery`, and `email_change` that link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=<signup|recovery|email_change>`. Then follow the steps in the script header.
+Run `supabase start` in `civita-infrastructure`. Its configuration enables local Auth with the CIVITA templates, security notifications, Mailpit on port 54324, and public sign-up disabled, and its migrations publish the 1.0 policies. Then follow the steps in the script header. The run also checks the response headers, the refusal of public sign-up, revocation of other sessions after a password change, the security notifications, and email change with confirmation from both addresses.

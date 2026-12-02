@@ -1,0 +1,10 @@
+{
+  "terms_of_use": {
+    "version": "1.0",
+    "sha256": "8dfd27c4baaa230ffb7feeaa9c7ec0977f40a24be14864a9b7e36245ce00fcb4"
+  },
+  "privacy_policy": {
+    "version": "1.0",
+    "sha256": "adf6677c9d105b434dd1990ef438976f71c6c7ee0ba9dcf061bcab3c093d42ef"
+  }
+}

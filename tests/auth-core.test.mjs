@@ -120,7 +120,7 @@ test("profile validation mirrors the database constraints", () => {
 });
 
 test("registration requires a strong matching password and policy acceptance", () => {
-  const base = { firstName: "Ada", lastName: "Lovelace", institution: "AE", countryCode: "GB", email: "Ada@Example.test", password: "correct horse battery", passwordConfirmation: "correct horse battery", acceptPolicies: "on", termsVersion: "0.1-draft", privacyVersion: "0.1-draft" };
+  const base = { firstName: "Ada", lastName: "Lovelace", institution: "AE", countryCode: "GB", email: "Ada@Example.test", password: "correct horse battery", passwordConfirmation: "correct horse battery", acceptPolicies: "on", termsVersion: "1.0", privacyVersion: "1.0" };
   const ok = parseRegistration(form(base));
   assert.deepEqual(ok.errors, {});
   assert.equal(ok.registration.email, "ada@example.test");
@@ -139,12 +139,12 @@ test("the account store passes parameters to the Phase B functions", async () =>
     if (text.includes("get_account_status")) {
       return { rows: [{ user_id: USER, account_exists: true, account_active: true, email_verified: false, profile_complete: true, policies_current: true, is_administrator: false }] };
     }
-    if (text.includes("policy_documents")) return { rows: [{ document_type: "terms_of_use", version: "1" }, { document_type: "privacy_policy", version: "2" }] };
+    if (text.includes("policy_documents")) return { rows: [{ document_type: "terms_of_use", version: "1", content_sha256: "a" }, { document_type: "privacy_policy", version: "2", content_sha256: "b" }] };
     if (text.includes("record_administrative_action")) return { rows: [{ event_id: "7" }] };
     return { rows: [] };
   });
   assert.equal((await store.status(USER)).emailVerified, false);
-  assert.deepEqual(await store.currentPolicies(), { termsOfUse: "1", privacyPolicy: "2" });
+  assert.deepEqual(await store.currentPolicies(), { termsOfUse: "1", privacyPolicy: "2", termsOfUseSha256: "a", privacyPolicySha256: "b" });
   await store.register(USER, { firstName: "A", lastName: "B", institution: null, independentResearcher: true, countryCode: "US", orcid: null }, { termsOfUse: "1", privacyPolicy: "2" });
   assert.deepEqual(queries.at(-1).values, [USER, "A", "B", null, true, "US", null, "1", "2"]);
   assert.equal(await store.recordAdministrativeAction(USER, "record.restricted", OTHER, "reason", { record: "r" }), 7);

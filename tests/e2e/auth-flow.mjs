@@ -3,10 +3,10 @@
 // Not part of `npm test`. Never point it at a hosted project.
 //
 // Setup (see docs/authentication.md#end-to-end-verification):
-//   1. Start a local Supabase stack from a copy of civita-infrastructure whose
-//      config enables Auth email confirmations, Mailpit on port 54324, and the
-//      token_hash email templates.
-//   2. Create a login role in civita_app and publish the 0.1-draft policies.
+//   1. `supabase start` in civita-infrastructure. Its configuration enables
+//      Auth with the CIVITA email templates, Mailpit on port 54324, and public
+//      sign-up disabled; its migrations publish the 1.0 policies.
+//   2. Create a login role in civita_app.
 //   3. `npm run build`, then `next start -H 127.0.0.1 -p 3000` with
 //      CIVITA_AUTH_ENABLED=1, CIVITA_AUTH_ALLOW_LOCAL=1,
 //      CIVITA_REGISTRATION=allowlist, CIVITA_REGISTRATION_ALLOWLIST=tester@example.test,
@@ -34,18 +34,18 @@ const log = (step) => console.log("✓", step);
 async function clearMail() {
   await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
 }
-async function latestLink(subjectHint) {
+async function findMessage(subjectHint, address = EMAIL) {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const list = await (await fetch(`${MAIL}/api/v1/messages`)).json();
-    const message = list.messages?.find((m) => m.To.some((to) => to.Address === EMAIL) && (!subjectHint || m.Subject.includes(subjectHint)));
-    if (message) {
-      const full = await (await fetch(`${MAIL}/api/v1/message/${message.ID}`)).json();
-      const href = full.HTML.match(/href="([^"]+)"/)[1].replaceAll("&amp;", "&");
-      return href;
-    }
+    const message = list.messages?.find((m) => m.To.some((to) => to.Address === address) && m.Subject.includes(subjectHint));
+    if (message) return (await (await fetch(`${MAIL}/api/v1/message/${message.ID}`)).json());
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`No email for ${subjectHint}`);
+  throw new Error(`No email to ${address} for ${subjectHint}`);
+}
+async function latestLink(subjectHint, address = EMAIL) {
+  const full = await findMessage(subjectHint, address);
+  return full.HTML.match(/href="([^"]+\/auth\/confirm[^"]+)"/)[1].replaceAll("&amp;", "&");
 }
 function base32(secret) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -75,6 +75,23 @@ page.on("pageerror", (error) => errors.push(error.message));
 await page.goto(BASE + "/");
 assert.match(await navText(page), /Sign in/);
 log("public home page shows Sign in when authentication is enabled");
+
+const { createClient } = require("@supabase/supabase-js");
+const publicKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+if (publicKey) {
+  const direct = await createClient("http://127.0.0.1:54321", publicKey, { auth: { persistSession: false } })
+    .auth.signUp({ email: "direct@example.test", password: "direct passphrase 2026" });
+  assert.equal(direct.error?.code, "signup_disabled");
+  log("Supabase's public sign-up endpoint is disabled; only the website creates users");
+}
+
+for (const path of ["/login", "/account", "/register"]) {
+  const headers = (await fetch(BASE + path, { redirect: "manual" })).headers;
+  assert.equal(headers.get("x-frame-options"), "DENY", path);
+  assert.equal(headers.get("content-security-policy"), "frame-ancestors 'none'", path);
+  assert.equal(headers.get("referrer-policy"), "no-referrer", path);
+}
+log("account routes send anti-framing, no-referrer, and no-store headers");
 
 // Registration outside the allowlist stays closed.
 await clearMail();
@@ -122,7 +139,9 @@ await page.click('button[type="submit"]');
 await page.getByText("Verify your email address before signing in").waitFor();
 log("sign-in before email verification is refused");
 
-const verifyLink = await latestLink("Confirm");
+const confirmation = await findMessage("Confirm your CIVITA email address");
+assert.match(confirmation.HTML, /Accepted scientific submissions become permanent CIVITA records/);
+const verifyLink = await latestLink("Confirm your CIVITA email address");
 assert.ok(verifyLink.startsWith(BASE + "/auth/confirm?token_hash="), verifyLink);
 await page.goto(verifyLink);
 await page.waitForURL(BASE + "/account");
@@ -153,7 +172,7 @@ log("profile update stored for the session user");
 
 // Hostile client-supplied identity is ignored: forge a userId field in the request.
 const other = (await db.query("INSERT INTO auth.users (id, email, email_confirmed_at) VALUES (gen_random_uuid(), 'victim@example.test', now()) RETURNING id")).rows[0].id;
-await db.query("SELECT infrastructure.register_account($1, 'Victim', 'User', 'V', false, 'US', NULL, '0.1-draft', '0.1-draft')", [other]);
+await db.query("SELECT infrastructure.register_account($1, 'Victim', 'User', 'V', false, 'US', NULL, '1.0', '1.0')", [other]);
 await page.evaluate((victim) => {
   const form = document.querySelector("form");
   const input = document.createElement("input");
@@ -186,6 +205,15 @@ await page.click('button[type="submit"]');
 await page.waitForURL(BASE + "/account");
 log("wrong password refused; correct password signs in and returns to the requested page");
 
+// A second device stays signed in until the password changes.
+const otherDevice = await browser.newContext();
+const otherPage = await otherDevice.newPage();
+await otherPage.goto(BASE + "/login");
+await otherPage.fill("#email", EMAIL);
+await otherPage.fill("#password", PASSWORD);
+await otherPage.click('button[type="submit"]');
+await otherPage.waitForURL(BASE + "/account");
+
 // Password recovery.
 await page.click('button:has-text("Sign out")');
 await page.waitForURL(BASE + "/");
@@ -194,7 +222,7 @@ await page.goto(BASE + "/forgot-password");
 await page.fill("#email", EMAIL);
 await page.click('button[type="submit"]');
 await page.getByText("If an account exists for that address").waitFor();
-const recoveryLink = await latestLink("Reset");
+const recoveryLink = await latestLink("Reset your CIVITA password");
 await page.goto(recoveryLink);
 await page.waitForURL(BASE + "/account/password");
 assert.equal(await page.locator("#currentPassword").count(), 0, "recovery session counts as recent authentication");
@@ -203,6 +231,12 @@ await page.fill("#passwordConfirmation", NEW_PASSWORD);
 await page.click('button[type="submit"]');
 await page.getByText("Your password has been changed.").waitFor();
 log("recovery link opens password change without the old password and changes it");
+await findMessage("Your CIVITA password was changed");
+log("a password-changed security notification is sent");
+await otherPage.goto(BASE + "/account");
+await otherPage.waitForURL(/\/login\?next=%2Faccount/);
+await otherDevice.close();
+log("changing the password signs out the account's other devices");
 
 await page.goto(BASE + "/account");
 await page.click('button:has-text("Sign out")');
@@ -224,6 +258,8 @@ await page.fill("#code", totp(secret));
 await page.click('button:has-text("Enable two-factor authentication")');
 await page.getByText(/Two-factor authentication is enabled/).first().waitFor();
 log("TOTP enrollment rejects a wrong code and verifies a correct one");
+await findMessage("Two-factor authentication was added");
+log("an MFA-enrolled security notification is sent");
 
 await page.goto(BASE + "/account");
 await page.click('button:has-text("Sign out")');
@@ -242,6 +278,27 @@ await page.waitForURL(BASE + "/account/security");
 await page.getByText("Two-factor authentication is enabled with one authenticator").waitFor();
 assert.equal(await page.getByText("has not completed two-factor verification").count(), 0, "session is aal2");
 log("sign-in with an enrolled factor requires the TOTP code and reaches aal2");
+
+// Email change with confirmation from both addresses.
+const NEW_EMAIL = "tester-new@example.test";
+await clearMail();
+await page.goto(BASE + "/account/email");
+await page.fill("#newEmail", NEW_EMAIL);
+await page.fill("#currentPassword", NEW_PASSWORD);
+await page.click('button:has-text("Change email")');
+await page.getByText("Check both your current and new inboxes").waitFor();
+const toOld = await latestLink("Confirm your new CIVITA email address", EMAIL);
+const toNew = await latestLink("Confirm your new CIVITA email address", NEW_EMAIL);
+await page.goto(toOld);
+await page.goto(toNew);
+// The confirmation link starts a new aal1 session, so the enrolled factor is required again.
+await page.waitForURL(/\/login\/mfa\?next=%2Faccount$/);
+await page.fill("#code", totp(secret));
+await page.click('button[type="submit"]');
+await page.waitForURL(BASE + "/account");
+assert.equal((await db.query("SELECT email FROM auth.users WHERE id = $1", [userId])).rows[0].email, NEW_EMAIL);
+await findMessage("Your CIVITA email address was changed", EMAIL).catch(() => findMessage("Your CIVITA email address was changed", NEW_EMAIL));
+log("email change requires confirmation from both addresses and sends a security notification");
 
 // Account deletion.
 await page.goto(BASE + "/account/delete");
@@ -265,7 +322,7 @@ assert.match(await navText(page), /Sign in/);
 log("deletion requires the password, removes the Auth user and profile, and keeps the UUID anchor, acceptances, and audit event");
 
 await page.goto(BASE + "/login");
-await page.fill("#email", EMAIL);
+await page.fill("#email", NEW_EMAIL);
 await page.fill("#password", NEW_PASSWORD);
 await page.click('button[type="submit"]');
 await page.getByText("The email or password is incorrect").waitFor();

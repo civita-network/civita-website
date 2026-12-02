@@ -94,6 +94,16 @@ export async function requestDependencies() {
     supabase: await createSupabase(config),
     store: accountStore(config),
     admin: {
+      // Creates an unconfirmed Auth user. Returns a coarse error code only.
+      async createUser(email: string, password: string) {
+        const { data, error } = await adminClient(config).auth.admin.createUser({ email, password, email_confirm: false });
+        if (error || !data.user) {
+          const code = error?.code === "email_exists" || (error?.status === 422 && /already/i.test(error.message)) ? "email_exists"
+            : error?.code === "weak_password" ? "weak_password" : "error";
+          return { error: code };
+        }
+        return { userId: data.user.id };
+      },
       async deleteUser(userId: string) {
         const { error } = await adminClient(config).auth.admin.deleteUser(userId);
         if (error && error.status !== 404) throw error;

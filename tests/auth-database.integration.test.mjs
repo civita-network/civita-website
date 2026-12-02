@@ -13,6 +13,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import test from "node:test";
 import pg from "pg";
 import { createAccountStore, databaseErrorKind } from "../src/lib/auth/database.mjs";
+import { policiesPublished, policyManifest } from "../src/lib/auth/policies.mjs";
 
 const adminUrl = process.env.CIVITA_TEST_ADMIN_DATABASE_URL;
 const local = adminUrl && ["127.0.0.1", "localhost"].includes(new URL(adminUrl).hostname);
@@ -43,10 +44,17 @@ test("account store against the Phase B schema", { skip: !local && "set CIVITA_T
     "INSERT INTO auth.users (id, email, email_confirmed_at) VALUES ($1, $2, now()), ($3, $4, now())",
     [researcher, `${researcher}@example.test`, administrator, `${administrator}@example.test`],
   );
-  await admin.query(`INSERT INTO infrastructure.policy_documents (document_type, version, effective_at)
-    VALUES ('terms_of_use', '0.1-draft', now() - interval '1 day'), ('privacy_policy', '0.1-draft', now() - interval '1 day')
-    ON CONFLICT DO NOTHING`);
+  // The policy publication migration normally provides the current versions.
+  for (const { documentType, version, sha256 } of policyManifest()) {
+    await admin.query(
+      `INSERT INTO infrastructure.policy_documents (document_type, version, effective_at, content_sha256)
+       SELECT $1, $2, now() - interval '1 day', $3
+       WHERE NOT EXISTS (SELECT 1 FROM infrastructure.policy_documents WHERE document_type = $1 AND effective_at <= now())`,
+      [documentType, version, sha256],
+    );
+  }
   const versions = await store.currentPolicies();
+  assert.equal(policiesPublished(versions), true, "database policy versions and digests match the website text");
 
   const profile = { firstName: "Ada", lastName: "Lovelace", institution: "Analytical Engines", independentResearcher: false, countryCode: "GB", orcid: "0000-0002-1825-0097" };
 

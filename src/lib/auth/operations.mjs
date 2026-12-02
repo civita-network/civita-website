@@ -3,7 +3,8 @@
 // Each operation receives request-scoped dependencies:
 //   supabase        server Supabase client bound to the request cookies
 //   store           account store from database.mjs
-//   admin           { deleteUser(userId) } using the server-only secret key
+//   admin           { createUser(email, password), deleteUser(userId) } using the
+//                   server-only secret key
 //   verifyPassword  (email, password) => verified user UUID or null, without
 //                   touching the request session
 //   config          authConfiguration() result
@@ -75,25 +76,19 @@ export async function registerResearcher(deps, form) {
   const gate = await policyGate(deps, registration);
   if (gate) return gate;
 
-  const { data, error } = await deps.supabase.auth.signUp({
-    email: registration.email,
-    password: registration.password,
-    options: { emailRedirectTo: `${deps.config.siteOrigin}/auth/confirm?next=/account` },
-  });
-  if (error) {
-    if (error.code === "weak_password") return failure("Choose a stronger password.", { password: "Choose a stronger password." });
-    if (error.code === "over_email_send_rate_limit" || error.status === 429) return failure("Too many attempts. Try again later.");
+  // The Auth user is created server-side with the secret key, so Supabase's
+  // public sign-up endpoint can stay disabled and only this gate creates users.
+  const checkEmail = { ok: true, message: "Check your email to verify your address and finish signing in." };
+  const created = await deps.admin.createUser(registration.email, registration.password);
+  if (created.error) {
+    // Respond identically for an existing address so registration does not reveal accounts.
+    if (created.error === "email_exists") return checkEmail;
+    if (created.error === "weak_password") return failure("Choose a stronger password.", { password: "Choose a stronger password." });
     return failure("Registration could not be completed. Try again later.");
   }
 
-  const checkEmail = { ok: true, message: "Check your email to verify your address and finish signing in." };
-  const user = data?.user;
-  // Supabase returns an obfuscated user without identities for an existing
-  // email address. Respond identically so registration does not reveal accounts.
-  if (!user || !Array.isArray(user.identities) || user.identities.length === 0) return checkEmail;
-
   try {
-    await deps.store.register(user.id, registration.profile, {
+    await deps.store.register(created.userId, registration.profile, {
       termsOfUse: registration.termsVersion,
       privacyPolicy: registration.privacyVersion,
     });
@@ -102,6 +97,12 @@ export async function registerResearcher(deps, form) {
     // The Auth user exists; the profile can be completed after sign-in.
     if (kind !== "duplicate" && kind !== "unknown_user") deps.log?.("register_account failed", kind);
   }
+  const { error: mailError } = await deps.supabase.auth.resend({
+    type: "signup",
+    email: registration.email,
+    options: { emailRedirectTo: `${deps.config.siteOrigin}/auth/confirm?next=/account` },
+  });
+  if (mailError) deps.log?.("verification email not sent", mailError.code ?? "error");
   return checkEmail;
 }
 
@@ -312,7 +313,9 @@ export async function changePassword(deps, form) {
     if (error.code === "reauthentication_needed") return failure("Sign in again before changing your password.");
     return failure("The password could not be changed. Try again later.");
   }
-  return { ok: true, message: "Your password has been changed." };
+  // End every other session so a compromised device loses access.
+  await deps.supabase.auth.signOut({ scope: "others" });
+  return { ok: true, message: "Your password has been changed. Other devices have been signed out." };
 }
 
 export async function changeEmail(deps, form) {
