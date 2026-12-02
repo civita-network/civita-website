@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountPageShell, Notice } from "@/components/account/page-shell";
 import { RegisterForm } from "@/components/account/forms";
-import { registerAction } from "@/lib/auth/actions";
 import { registrationState } from "@/lib/auth/operations.mjs";
 import { countryOptions } from "@/lib/auth/profile.mjs";
 import { accountStore, enabledConfiguration } from "@/lib/auth/server";
@@ -21,7 +20,7 @@ export default async function RegisterPage() {
       {open ? (
         <>
           {state.mode === "allowlist" && <Notice>Registration is currently limited to designated test accounts.</Notice>}
-          <RegisterForm action={registerAction} countries={countryOptions()} versions={state.versions} />
+          <RegisterForm action="register" countries={countryOptions()} versions={state.versions} />
         </>
       ) : (
         <Notice>Registration is not open yet. Public scientific resources remain available without an account.</Notice>

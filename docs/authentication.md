@@ -31,7 +31,27 @@ Registration creates the Supabase Auth user server-side with the secret key (`au
 - **Recent authentication.** Account deletion and email change check the current password with a separate, immediately revoked sign-in that leaves the request session untouched. A password change needs the current password unless the session authenticated within 10 minutes, for example through a recovery link. Administrators renew recency at `/login/reauthenticate` followed by MFA.
 - **Administrator utilities.** `grantAdministrator`, `revokeAdministrator`, `deleteAccountAsAdministrator`, and `recordAdministrativeAction` in [`operations.mjs`](../src/lib/auth/operations.mjs) require the `administrator` level and use the session user as the actor. No administrator dashboard is included (deferred by AUTH-12).
 - **Cookies and secrets.** Session cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` in production. The browser never runs a Supabase client. The secret key and database credentials are read only in server modules guarded by `server-only`.
-- **Enumeration.** Registration, password reset, and verification resend respond identically whether or not an account exists.
+- **Enumeration.** Registration, password reset, and verification resend respond identically whether or not an account exists, including when rate-limited.
+- **Account API.** Except sign-out (a Server Action), account forms submit to `POST /api/account/<operation>` ([`http.mjs`](../src/lib/auth/http.mjs)), so rate-limited requests receive HTTP 429 with `Retry-After`. The route accepts only form data whose `Origin` is the site origin, and returns 503 when the database or rate limiter is unavailable.
+
+## Rate limiting
+
+Supabase Auth limits requests by the IP address that calls it, and the website calls it from Vercel functions, so those limits see Vercel's servers, not visitors (security issue S1). The website therefore enforces its own limits through the RL-01 PostgreSQL service ([`rate-limit.mjs`](../src/lib/auth/rate-limit.mjs); [policies and semantics](https://github.com/civita-network/civita-infrastructure/blob/main/docs/rate-limiting.md)) before every operation that reaches the Auth provider:
+
+| Operation | Limits |
+| --- | --- |
+| Password sign-in | per client; site-wide; failed attempts per email |
+| Registration, password reset, verification resend | per client; per email; site-wide email budget |
+| Email change | per user; site-wide email budget (two emails) |
+| Password confirmation (reauthentication, deletion, email change, password change) | per client; failed attempts per user |
+| Password change | per user |
+| MFA code verification (sign-in and enrollment) | per client; failed codes per user |
+| Authenticator enrollment | per user |
+
+- **Client identity.** On Vercel, only `x-vercel-forwarded-for`, set by Vercel's edge, identifies the visitor. It must contain exactly one valid address, and IPv6 addresses are grouped by /64. Client-supplied `x-forwarded-for`, `x-real-ip`, `forwarded`, and similar headers are never used. Without a trusted address (missing, malformed, or chained values, or outside Vercel), requests share one conservative "unidentified" client subject, so no unlimited path exists. For local tests only, `CIVITA_TRUSTED_CLIENT_IP_HEADER` names a header to trust outside Vercel and strict production.
+- **Privacy.** Subjects are HMAC-SHA-256 pseudonyms under `CIVITA_RATE_LIMIT_SECRET`. Raw addresses and emails never reach the database. Email subjects are counted whether or not the address is registered, and limited responses use the same wording either way.
+- **Failure handling.** If the rate limiter is unavailable, the operation is refused with HTTP 503 before any Auth call. Supabase's own rate-limit errors are returned as HTTP 429. For password reset and verification resend they are not reported at all, because the provider's per-address email interval would reveal registered addresses.
+- **Adjusting limits.** Maintainers update `infrastructure.rate_limit_policies`. No website change is needed.
 
 ## Account deletion
 
@@ -53,7 +73,7 @@ Account routes also send `Content-Security-Policy: frame-ancestors 'none'`, `X-F
 
 ## Tests
 
-`npm test` runs the unit tests with mocked Supabase and database clients. `tests/auth-database.integration.test.mjs` exercises the real Phase B functions when `CIVITA_TEST_ADMIN_DATABASE_URL` points to a local disposable database. It refuses other hosts.
+`npm test` runs the unit tests with mocked Supabase and database clients. With `CIVITA_TEST_ADMIN_DATABASE_URL` pointing to a local disposable database, `tests/auth-database.integration.test.mjs` exercises the Phase B functions and `tests/auth-rate-limit.integration.test.mjs` the rate limiter, including concurrent requests and window expiry. Both refuse other hosts.
 
 ## End-to-end verification
 

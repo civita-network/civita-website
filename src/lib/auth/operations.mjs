@@ -8,14 +8,21 @@
 //   verifyPassword  (email, password) => verified user UUID or null, without
 //                   touching the request session
 //   config          authConfiguration() result
+//   rateLimit       { check(operation, subjects), fail(operation, subjects) } from
+//                   rate-limit.mjs; checked before every call that reaches the Auth
+//                   provider
+//   client          trusted client address subject, or null when unidentified
 //   now             optional clock override in seconds, for tests
 //
 // Results are plain objects: { ok: true, ... } or { ok: false, message, errors? }.
+// A rate-limited result also has status 429 and retryAfter in seconds. Its message
+// is the same whether or not an account exists for the email involved.
 
 import { evaluateAccess, isRecentlyAuthenticated, verifySession } from "./authorization.mjs";
 import { registrationAllowed, safeNextPath } from "./config.mjs";
 import { databaseErrorKind } from "./database.mjs";
 import { POLICY_VERSIONS, policiesPublished } from "./policies.mjs";
+import { retryMessage } from "./rate-limit.mjs";
 import { DELETE_CONFIRMATION, parseEmail, parseProfile, parseRegistration, passwordError } from "./profile.mjs";
 
 const GENERIC_SIGN_IN_FAILURE = "The email or password is incorrect, or the account is not available.";
@@ -24,6 +31,27 @@ const REGISTRATION_CLOSED = "Registration is not open yet.";
 
 function failure(message, errors) {
   return errors ? { ok: false, message, errors } : { ok: false, message };
+}
+
+function tooManyAttempts(retryAfter) {
+  const seconds = Math.max(1, Math.ceil(retryAfter || 60));
+  return { ok: false, status: 429, retryAfter: seconds, message: retryMessage(seconds) };
+}
+
+// Returns a 429 result when any limit for the operation is exhausted, else null.
+async function limited(deps, operation, subjects = {}) {
+  const result = await deps.rateLimit.check(operation, { client: deps.client ?? null, ...subjects });
+  return result.allowed ? null : tooManyAttempts(result.retryAfter);
+}
+
+function recordFailure(deps, operation, subjects = {}) {
+  return deps.rateLimit.fail(operation, { client: deps.client ?? null, ...subjects });
+}
+
+// Supabase Auth rate-limit responses (HTTP 429, over_request_rate_limit,
+// over_email_send_rate_limit).
+function providerLimited(error) {
+  return error?.status === 429 || error?.code === "over_request_rate_limit" || error?.code === "over_email_send_rate_limit";
 }
 
 function clock(deps) {
@@ -79,8 +107,11 @@ export async function registerResearcher(deps, form) {
   // The Auth user is created server-side with the secret key, so Supabase's
   // public sign-up endpoint can stay disabled and only this gate creates users.
   const checkEmail = { ok: true, message: "Check your email to verify your address and finish signing in." };
+  const blocked = await limited(deps, "registration", { account: registration.email });
+  if (blocked) return blocked;
   const created = await deps.admin.createUser(registration.email, registration.password);
   if (created.error) {
+    if (created.error === "rate_limited") return tooManyAttempts(60);
     // Respond identically for an existing address so registration does not reveal accounts.
     if (created.error === "email_exists") return checkEmail;
     if (created.error === "weak_password") return failure("Choose a stronger password.", { password: "Choose a stronger password." });
@@ -138,10 +169,14 @@ export async function signIn(deps, form) {
   const next = safeNextPath(form.get("next"));
   if (emailError || typeof password !== "string" || !password) return failure(GENERIC_SIGN_IN_FAILURE);
 
+  const blocked = await limited(deps, "sign_in", { account: email });
+  if (blocked) return blocked;
   const { error } = await deps.supabase.auth.signInWithPassword({ email, password });
   if (error) {
     if (error.code === "email_not_confirmed") return failure("Verify your email address before signing in. Check your inbox for the verification link.");
-    if (error.status === 429) return failure("Too many attempts. Try again later.");
+    if (providerLimited(error)) return tooManyAttempts(60);
+    // Counted for registered and unregistered addresses alike.
+    await recordFailure(deps, "sign_in", { account: email });
     return failure(GENERIC_SIGN_IN_FAILURE);
   }
 
@@ -169,14 +204,20 @@ async function verifiedTotpFactor(supabase) {
 }
 
 export async function verifyMfa(deps, form) {
-  const { access } = await authorize(deps, "session");
+  const { identity, access } = await authorize(deps, "session");
   if (!access.allowed) return failure("Sign in to continue.");
   const code = String(form.get("code") ?? "").replace(/\s+/g, "");
   if (!/^[0-9]{6}$/.test(code)) return failure("Enter the six-digit code from your authenticator app.");
+  const blocked = await limited(deps, "mfa_verify", { user: identity.userId });
+  if (blocked) return blocked;
   const factor = await verifiedTotpFactor(deps.supabase);
   if (!factor) return failure("No verified authenticator is enrolled for this account.");
   const { error } = await deps.supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-  if (error) return failure("The code is incorrect or expired.");
+  if (error) {
+    if (providerLimited(error)) return tooManyAttempts(60);
+    await recordFailure(deps, "mfa_verify", { user: identity.userId });
+    return failure("The code is incorrect or expired.");
+  }
   return { ok: true, redirect: safeNextPath(form.get("next")) };
 }
 
@@ -187,8 +228,14 @@ export async function reauthenticate(deps, form) {
   if (!identity?.email) return failure("Sign in to continue.");
   const password = form.get("password");
   if (typeof password !== "string" || !password) return failure("Enter your password.");
+  const blocked = await limited(deps, "password_check", { user: identity.userId });
+  if (blocked) return blocked;
   const { data, error } = await deps.supabase.auth.signInWithPassword({ email: identity.email, password });
-  if (error || data?.user?.id !== identity.userId) return failure("The password is incorrect.");
+  if (providerLimited(error)) return tooManyAttempts(60);
+  if (error || data?.user?.id !== identity.userId) {
+    await recordFailure(deps, "password_check", { user: identity.userId });
+    return failure("The password is incorrect.");
+  }
   const next = safeNextPath(form.get("next"));
   const { data: levels } = await deps.supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (levels?.nextLevel === "aal2" && levels.currentLevel !== "aal2") {
@@ -203,8 +250,10 @@ export async function signOut(deps, scope = "local") {
 }
 
 export async function enrollTotp(deps) {
-  const { access } = await authorize(deps, "account");
+  const { identity, access } = await authorize(deps, "account");
   if (!access.allowed) return failure("Sign in to continue.");
+  const blocked = await limited(deps, "mfa_enroll", { user: identity.userId });
+  if (blocked) return blocked;
   // Remove abandoned, unverified enrollments before creating a new one.
   const { data: factors } = await deps.supabase.auth.mfa.listFactors();
   for (const factor of factors?.all ?? []) {
@@ -224,8 +273,15 @@ export async function confirmTotp(deps, form) {
   // The factor must belong to the session's own user.
   const { data: factors } = await deps.supabase.auth.mfa.listFactors();
   if (!(factors?.all ?? []).some((factor) => factor.id === factorId)) return failure("Start the enrollment again.");
+  const { identity } = await loadContext(deps);
+  const blocked = await limited(deps, "mfa_verify", { user: identity.userId });
+  if (blocked) return blocked;
   const { error } = await deps.supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  if (error) return failure("The code is incorrect or expired.");
+  if (error) {
+    if (providerLimited(error)) return tooManyAttempts(60);
+    await recordFailure(deps, "mfa_verify", { user: identity.userId });
+    return failure("The code is incorrect or expired.");
+  }
   return { ok: true, message: "Two-factor authentication is enabled." };
 }
 
@@ -262,18 +318,31 @@ export async function acceptCurrentPolicies(deps, form) {
 
 // Credentials -----------------------------------------------------------------
 
-async function freshlyVerified(deps, identity, password) {
-  if (typeof password !== "string" || !password || !identity.email) return false;
-  return (await deps.verifyPassword(identity.email, password)) === identity.userId;
+// Checks the current password for a sensitive action. Returns "verified",
+// "incorrect", or a 429 result. Failures count against the user's limit.
+async function confirmPassword(deps, identity, password) {
+  if (typeof password !== "string" || !password || !identity.email) return "incorrect";
+  const blocked = await limited(deps, "password_check", { user: identity.userId });
+  if (blocked) return blocked;
+  const verified = await deps.verifyPassword(identity.email, password);
+  if (verified === "rate_limited") return tooManyAttempts(60);
+  if (verified === identity.userId) return "verified";
+  await recordFailure(deps, "password_check", { user: identity.userId });
+  return "incorrect";
 }
 
 export async function requestPasswordReset(deps, form) {
   const { email, error } = parseEmail(form);
   const sent = { ok: true, message: "If an account exists for that address, a password reset link is on its way." };
   if (error) return failure(error);
-  await deps.supabase.auth.resetPasswordForEmail(email, {
+  const blocked = await limited(deps, "password_reset", { account: email });
+  if (blocked) return blocked;
+  // Provider errors, including its per-address email interval, are not reported:
+  // they could reveal whether the address belongs to an account.
+  const { error: providerError } = await deps.supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${deps.config.siteOrigin}/auth/confirm?next=/account/password`,
   });
+  if (providerError) deps.log?.("password reset email not sent", providerError.code ?? "error");
   return sent;
 }
 
@@ -284,11 +353,14 @@ export async function resendVerification(deps, form) {
   const email = identity?.email ?? parseEmail(form).email;
   const sent = { ok: true, message: "If the address belongs to an unverified account, a new verification link is on its way." };
   if (!email || parseEmail(new Map([["email", email]])).error) return failure("Enter a valid email address.");
-  await deps.supabase.auth.resend({
+  const blocked = await limited(deps, "verification_resend", { account: email });
+  if (blocked) return blocked;
+  const { error: providerError } = await deps.supabase.auth.resend({
     type: "signup",
     email,
     options: { emailRedirectTo: `${deps.config.siteOrigin}/auth/confirm?next=/account` },
   });
+  if (providerError) deps.log?.("verification email not sent", providerError.code ?? "error");
   return sent;
 }
 
@@ -303,11 +375,16 @@ export async function changePassword(deps, form) {
   if (form.get("passwordConfirmation") !== password) {
     return failure("The passwords do not match.", { passwordConfirmation: "The passwords do not match." });
   }
-  if (!isRecentlyAuthenticated(identity, clock(deps)) && !(await freshlyVerified(deps, identity, form.get("currentPassword")))) {
-    return failure("Enter your current password.", { currentPassword: "Enter your current password." });
+  if (!isRecentlyAuthenticated(identity, clock(deps))) {
+    const check = await confirmPassword(deps, identity, form.get("currentPassword"));
+    if (typeof check === "object") return check;
+    if (check !== "verified") return failure("Enter your current password.", { currentPassword: "Enter your current password." });
   }
+  const blocked = await limited(deps, "password_change", { user: identity.userId });
+  if (blocked) return blocked;
   const { error } = await deps.supabase.auth.updateUser({ password });
   if (error) {
+    if (providerLimited(error)) return tooManyAttempts(60);
     if (error.code === "same_password") return failure("Choose a password you have not used for this account.");
     if (error.code === "weak_password") return failure("Choose a stronger password.");
     if (error.code === "reauthentication_needed") return failure("Sign in again before changing your password.");
@@ -323,13 +400,16 @@ export async function changeEmail(deps, form) {
   if (!access.allowed) return failure("Sign in to continue.");
   const { email, error } = parseEmail(form, "newEmail");
   if (error) return failure(error, { newEmail: error });
-  if (!(await freshlyVerified(deps, identity, form.get("currentPassword")))) {
-    return failure("Enter your current password.", { currentPassword: "Enter your current password." });
-  }
+  const check = await confirmPassword(deps, identity, form.get("currentPassword"));
+  if (typeof check === "object") return check;
+  if (check !== "verified") return failure("Enter your current password.", { currentPassword: "Enter your current password." });
+  const blocked = await limited(deps, "email_change", { user: identity.userId });
+  if (blocked) return blocked;
   const { error: updateError } = await deps.supabase.auth.updateUser(
     { email },
     { emailRedirectTo: `${deps.config.siteOrigin}/auth/confirm?next=/account` },
   );
+  if (providerLimited(updateError)) return tooManyAttempts(60);
   if (updateError) return failure("The email address could not be changed. Try again later.");
   return { ok: true, message: "Check both your current and new inboxes to confirm the change." };
 }
@@ -358,9 +438,9 @@ export async function deleteOwnAccount(deps, form) {
   if (form.get("confirmation") !== DELETE_CONFIRMATION) {
     return failure(`Type ${DELETE_CONFIRMATION} to confirm.`, { confirmation: `Type ${DELETE_CONFIRMATION} to confirm.` });
   }
-  if (!(await freshlyVerified(deps, identity, form.get("password")))) {
-    return failure("Enter your current password.", { password: "Enter your current password." });
-  }
+  const check = await confirmPassword(deps, identity, form.get("password"));
+  if (typeof check === "object") return check;
+  if (check !== "verified") return failure("Enter your current password.", { password: "Enter your current password." });
   try {
     await deps.store.deleteAccount(identity.userId, identity.userId);
   } catch (error) {

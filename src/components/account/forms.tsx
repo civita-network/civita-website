@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from "react";
-import type { ActionResult } from "@/lib/auth/actions";
+import { useState, type FormEvent, type ReactNode } from "react";
+import type { ActionResult } from "@/lib/auth/types";
 import { CheckboxField, FormMessage, SelectField, SubmitButton, TextField } from "./fields";
 
-type Action = (state: ActionResult | null, form: FormData) => Promise<ActionResult>;
+// Name of an account operation handled by POST /api/account/<operation>.
+type Action = string;
 type Country = { code: string; name: string };
 export type ProfileValues = {
   firstName: string;
@@ -17,14 +18,31 @@ export type ProfileValues = {
 };
 type Versions = { termsOfUse: string; privacyPolicy: string };
 
-// Submits without React's automatic form reset, so entered values survive
-// validation errors.
-function useAccountAction(action: Action) {
-  const [state, dispatch, pending] = useActionState(action, null);
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+// Submits the form to the account API without a page reload, so entered values
+// survive validation errors. Rate-limited requests receive HTTP 429.
+function useAccountAction(operation: Action) {
+  const [state, setState] = useState<ActionResult | null>(null);
+  const [pending, setPending] = useState(false);
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    startTransition(() => dispatch(form));
+    setPending(true);
+    try {
+      const response = await fetch(`/api/account/${operation}`, {
+        method: "POST",
+        body: new FormData(event.currentTarget),
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+      const result = (await response.json()) as ActionResult;
+      if (result.ok && result.redirect) {
+        window.location.assign(result.redirect);
+        return;
+      }
+      setState(result);
+    } catch {
+      setState({ ok: false, message: "Account services are temporarily unavailable. Try again later." });
+    }
+    setPending(false);
   };
   return { state, pending, onSubmit, errors: state?.errors ?? {} };
 }

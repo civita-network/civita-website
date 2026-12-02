@@ -122,6 +122,25 @@ export function fakeStore({ accountStatus = status(), policies = PUBLISHED, fail
   };
 }
 
+// Records rate-limit checks and failures. `deny` maps operation names to a
+// retry delay to simulate exhausted limits.
+export function fakeRateLimit({ deny = {}, unavailable = false } = {}) {
+  const checks = [];
+  const failures = [];
+  return {
+    checks,
+    failures,
+    async check(operation, subjects) {
+      checks.push([operation, subjects]);
+      if (unavailable) throw Object.assign(new Error("down"), { name: "RateLimitUnavailable" });
+      return operation in deny ? { allowed: false, retryAfter: deny[operation] } : { allowed: true, retryAfter: 0 };
+    },
+    async fail(operation, subjects) {
+      failures.push([operation, subjects]);
+    },
+  };
+}
+
 export function deps(overrides = {}, { createResult = { userId: USER } } = {}) {
   const adminCalls = [];
   const created = [];
@@ -141,6 +160,8 @@ export function deps(overrides = {}, { createResult = { userId: USER } } = {}) {
       },
     },
     verifyPassword: async (email, password) => (password === "correct horse battery" ? USER : null),
+    rateLimit: fakeRateLimit(),
+    client: "203.0.113.7",
     now: NOW,
     ...overrides,
   };

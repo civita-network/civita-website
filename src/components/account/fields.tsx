@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import type { ActionResult } from "@/lib/auth/actions";
+import type { ActionResult } from "@/lib/auth/types";
 
 const inputClass =
   "mt-1 block min-h-11 w-full rounded-md border border-border bg-surface px-3 py-2 text-slate aria-[invalid=true]:border-red-700";

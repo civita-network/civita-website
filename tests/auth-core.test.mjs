@@ -15,12 +15,13 @@ const enabled = {
   SUPABASE_SECRET_KEY: "sb_secret_synthetic",
   CIVITA_DATABASE_URL: "postgresql://civita_website@db.example.test:5432/postgres",
   CIVITA_DATABASE_CA_CERT: CA,
+  CIVITA_RATE_LIMIT_SECRET: "synthetic-rate-limit-secret-0123456789",
 };
 
 test("authentication is disabled unless explicitly enabled and fully configured", () => {
   assert.equal(authConfiguration({}), null);
   assert.equal(authConfiguration({ ...enabled, CIVITA_AUTH_ENABLED: "0" }), null);
-  for (const key of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "CIVITA_DATABASE_URL", "CIVITA_DATABASE_CA_CERT"]) {
+  for (const key of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "CIVITA_DATABASE_URL", "CIVITA_DATABASE_CA_CERT", "CIVITA_RATE_LIMIT_SECRET"]) {
     assert.equal(authConfiguration({ ...enabled, [key]: "" }), null, `missing ${key}`);
   }
   const config = authConfiguration(enabled);
@@ -28,6 +29,7 @@ test("authentication is disabled unless explicitly enabled and fully configured"
   assert.equal(config.siteOrigin, "https://civita.network");
   assert.deepEqual(config.database.ssl, { ca: CA, rejectUnauthorized: true });
   assert.equal(config.registration.mode, "closed");
+  assert.equal(authConfiguration({ ...enabled, CIVITA_RATE_LIMIT_SECRET: "too-short" }), null, "rate-limit secret of at least 32 characters");
 });
 
 test("production configuration requires HTTPS and certificate-verified database TLS", () => {

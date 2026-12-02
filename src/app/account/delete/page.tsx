@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { AccountPageShell } from "@/components/account/page-shell";
 import { DeleteAccountForm } from "@/components/account/forms";
-import { deleteAccountAction } from "@/lib/auth/actions";
 import { requirePageAccess } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Delete login account | CIVITA", robots: { index: false } };
@@ -19,7 +18,7 @@ export default async function DeleteAccountPage() {
         </p>
         <p>If you register again later, you receive a new account that is not linked to this one.</p>
       </div>
-      <DeleteAccountForm action={deleteAccountAction} />
+      <DeleteAccountForm action="delete-account" />
     </AccountPageShell>
   );
 }

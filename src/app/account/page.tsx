@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountPageShell, Notice } from "@/components/account/page-shell";
 import { PolicyReacceptanceForm, ProfileForm } from "@/components/account/forms";
-import { acceptPoliciesAction, signOutAction, updateProfileAction } from "@/lib/auth/actions";
+import { signOutAction } from "@/lib/auth/actions";
 import { POLICY_VERSIONS, policiesPublished } from "@/lib/auth/policies.mjs";
 import { countryOptions } from "@/lib/auth/profile.mjs";
 import { requirePageAccess } from "@/lib/auth/server";
@@ -27,7 +27,7 @@ export default async function AccountPage() {
         <section aria-labelledby="policies-heading" className="grid gap-4">
           <h2 id="policies-heading" className="text-xl font-semibold text-primary">Updated policies</h2>
           {policiesPublished(current) ? (
-            <PolicyReacceptanceForm action={acceptPoliciesAction} versions={POLICY_VERSIONS} />
+            <PolicyReacceptanceForm action="policies" versions={POLICY_VERSIONS} />
           ) : (
             <Notice>The current policies are being updated. Check back shortly.</Notice>
           )}
@@ -43,7 +43,7 @@ export default async function AccountPage() {
         <h2 id="profile-heading" className="text-xl font-semibold text-primary">Researcher profile</h2>
         <p className="max-w-[65ch] text-sm text-muted">Names and affiliations are self-reported and confer no privileges.</p>
         <ProfileForm
-          action={updateProfileAction}
+          action="profile"
           countries={countryOptions()}
           values={{
             firstName: profile.firstName,

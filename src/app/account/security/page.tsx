@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountPageShell, Notice } from "@/components/account/page-shell";
 import { TotpEnrollment } from "@/components/account/forms";
-import { confirmTotpAction, enrollTotpAction } from "@/lib/auth/actions";
 import { requirePageAccess } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Two-factor authentication | CIVITA", robots: { index: false } };
@@ -29,7 +28,7 @@ export default async function SecurityPage() {
       ) : (
         <>
           {status!.isAdministrator && <Notice tone="warning">Administrator functions stay unavailable until two-factor authentication is enabled.</Notice>}
-          <TotpEnrollment enroll={enrollTotpAction} confirm={confirmTotpAction} />
+          <TotpEnrollment enroll="totp-enroll" confirm="totp-confirm" />
         </>
       )}
     </AccountPageShell>

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AccountPageShell, Notice } from "@/components/account/page-shell";
 import { LoginForm } from "@/components/account/forms";
-import { signInAction } from "@/lib/auth/actions";
 import { verifySession } from "@/lib/auth/authorization.mjs";
 import { safeNextPath } from "@/lib/auth/config.mjs";
 import { createSupabase, enabledConfiguration } from "@/lib/auth/server";
@@ -18,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AccountPageShell title="Sign in" description="Sign in to your CIVITA account. Public scientific resources remain available without an account.">
       {params.link === "invalid" && <Notice tone="warning">That link is invalid or has expired. Request a new one.</Notice>}
-      <LoginForm action={signInAction} next={next} />
+      <LoginForm action="sign-in" next={next} />
       <p className="text-sm text-muted">
         Need an account?{" "}
         <Link href="/register" className="font-semibold text-accent underline">

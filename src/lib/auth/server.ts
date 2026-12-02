@@ -2,7 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { Pool } from "pg";
@@ -10,6 +10,7 @@ import { accessRedirect, evaluateAccess } from "./authorization.mjs";
 import { authConfiguration } from "./config.mjs";
 import { createAccountStore } from "./database.mjs";
 import { loadContext } from "./operations.mjs";
+import { createRateLimiter, trustedClientAddress } from "./rate-limit.mjs";
 
 type AuthConfiguration = NonNullable<ReturnType<typeof authConfiguration>>;
 type Requirement = "session" | "account" | "protected" | "administrator";
@@ -82,6 +83,7 @@ async function verifyPassword(config: AuthConfiguration, email: string, password
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error?.status === 429) return "rate_limited";
   if (error || !data.user) return null;
   await client.auth.signOut({ scope: "local" });
   return data.user.id;
@@ -89,17 +91,20 @@ async function verifyPassword(config: AuthConfiguration, email: string, password
 
 export async function requestDependencies() {
   const config = await enabledConfiguration();
+  const db = pool(config);
   return {
     config,
     supabase: await createSupabase(config),
     store: accountStore(config),
+    client: trustedClientAddress(await headers()),
+    rateLimit: createRateLimiter({ query: (text: string, values: unknown[]) => db.query(text, values), secret: config.rateLimitSecret }),
     admin: {
       // Creates an unconfirmed Auth user. Returns a coarse error code only.
       async createUser(email: string, password: string) {
         const { data, error } = await adminClient(config).auth.admin.createUser({ email, password, email_confirm: false });
         if (error || !data.user) {
           const code = error?.code === "email_exists" || (error?.status === 422 && /already/i.test(error.message)) ? "email_exists"
-            : error?.code === "weak_password" ? "weak_password" : "error";
+            : error?.code === "weak_password" ? "weak_password" : error?.status === 429 ? "rate_limited" : "error";
           return { error: code };
         }
         return { userId: data.user.id };

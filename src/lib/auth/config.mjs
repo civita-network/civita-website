@@ -73,7 +73,10 @@ export function authConfiguration(env = process.env) {
   const publishableKey = env.SUPABASE_PUBLISHABLE_KEY?.trim();
   const secretKey = env.SUPABASE_SECRET_KEY?.trim();
   const database = parseDatabase(env, allowLocal);
+  // Key for rate-limit pseudonyms (rate-limit.mjs). At least 32 characters.
+  const rateLimitSecret = env.CIVITA_RATE_LIMIT_SECRET?.trim();
   if (!supabaseUrl || supabaseUrl.pathname !== "/" || !siteUrl || !publishableKey || !secretKey || !database) return null;
+  if (!rateLimitSecret || rateLimitSecret.length < 32) return null;
 
   return {
     supabaseUrl: supabaseUrl.origin,
@@ -81,6 +84,7 @@ export function authConfiguration(env = process.env) {
     secretKey,
     siteOrigin: siteUrl.origin,
     database,
+    rateLimitSecret,
     registration: registrationPolicy(env),
   };
 }

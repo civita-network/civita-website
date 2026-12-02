@@ -11,7 +11,10 @@
 //      CIVITA_AUTH_ENABLED=1, CIVITA_AUTH_ALLOW_LOCAL=1,
 //      CIVITA_REGISTRATION=allowlist, CIVITA_REGISTRATION_ALLOWLIST=tester@example.test,
 //      SITE_URL=http://127.0.0.1:3000, the local Supabase URL and keys, and the
-//      local database URL with CIVITA_DATABASE_SSL=disable.
+//      local database URL with CIVITA_DATABASE_SSL=disable, a
+//      CIVITA_RATE_LIMIT_SECRET of at least 32 characters, and
+//      CIVITA_TRUSTED_CLIENT_IP_HEADER=x-test-client-ip so the test can act as
+//      distinct visitors (honored only outside Vercel and outside strict production).
 //   4. node tests/e2e/auth-flow.mjs   (requires Playwright and Chromium)
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
@@ -65,8 +68,11 @@ async function navText(page) {
   return page.locator('nav[aria-label="Main navigation"]').first().innerText();
 }
 
+// Start from empty rate-limit counters (disposable database only) and act as one visitor.
+await db.query("DELETE FROM infrastructure.rate_limit_counters");
+const CLIENT = `198.51.100.${Math.floor(Math.random() * 200) + 20}`;
 const browser = await chromium.launch();
-const context = await browser.newContext();
+const context = await browser.newContext({ extraHTTPHeaders: { "x-test-client-ip": CLIENT } });
 const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
@@ -206,7 +212,7 @@ await page.waitForURL(BASE + "/account");
 log("wrong password refused; correct password signs in and returns to the requested page");
 
 // A second device stays signed in until the password changes.
-const otherDevice = await browser.newContext();
+const otherDevice = await browser.newContext({ extraHTTPHeaders: { "x-test-client-ip": "198.51.100.250" } });
 const otherPage = await otherDevice.newPage();
 await otherPage.goto(BASE + "/login");
 await otherPage.fill("#email", EMAIL);
@@ -299,6 +305,47 @@ await page.waitForURL(BASE + "/account");
 assert.equal((await db.query("SELECT email FROM auth.users WHERE id = $1", [userId])).rows[0].email, NEW_EMAIL);
 await findMessage("Your CIVITA email address was changed", EMAIL).catch(() => findMessage("Your CIVITA email address was changed", NEW_EMAIL));
 log("email change requires confirmation from both addresses and sends a security notification");
+
+// Rate limiting (S1) through the account API.
+async function apiSignIn(email, clientAddress, extra = {}) {
+  const body = new FormData();
+  body.set("email", email);
+  body.set("password", "wrong password value");
+  return fetch(BASE + "/api/account/sign-in", { method: "POST", body, headers: { origin: BASE, "x-test-client-ip": clientAddress, ...extra } });
+}
+const crossSite = await fetch(BASE + "/api/account/sign-in", { method: "POST", body: new FormData(), headers: { origin: "https://evil.example" } });
+assert.equal(crossSite.status, 403);
+log("the account API refuses cross-site requests");
+
+const victim = "rate-limit-target@example.test";
+const statuses = [];
+for (let i = 0; i < 11; i += 1) statuses.push((await apiSignIn(victim, `203.0.113.${i + 1}`)).status);
+assert.deepEqual(statuses, [...Array(10).fill(200), 429], "ten failed sign-ins per account per window, from any clients");
+const limitedResponse = await apiSignIn(victim, "203.0.113.99");
+assert.equal(limitedResponse.status, 429);
+assert.ok(Number(limitedResponse.headers.get("retry-after")) > 0);
+const limitedBody = await limitedResponse.json();
+const unknownAccount = "never-registered@example.test";
+for (let i = 0; i < 10; i += 1) await apiSignIn(unknownAccount, `203.0.114.${i + 1}`);
+const unknownBody = await (await apiSignIn(unknownAccount, "203.0.114.99")).json();
+assert.equal(limitedBody.message, unknownBody.message, "the same response whether or not the account exists");
+log("failed sign-ins are limited per account across clients with HTTP 429, Retry-After, and an account-neutral message");
+
+const attacker = "192.0.2.77";
+const attackerStatuses = [];
+for (let i = 0; i < 21; i += 1) {
+  attackerStatuses.push((await apiSignIn(`spray${i}@example.test`, attacker, { "x-forwarded-for": `10.0.0.${i}`, "x-real-ip": `10.0.1.${i}` })).status);
+}
+assert.deepEqual(attackerStatuses, [...Array(20).fill(200), 429], "forged forwarding headers do not create new clients");
+log("one client spraying many accounts is limited, and forged x-forwarded-for and x-real-ip are ignored");
+
+const { rows: stored } = await db.query("SELECT subject_key FROM infrastructure.rate_limit_counters");
+assert.ok(stored.every(({ subject_key: key }) => !/@|203\.0\.113|192\.0\.2/.test(key)));
+log("rate-limit counters contain only pseudonyms");
+
+// The researcher's own sign-in is unaffected by the attacks above.
+await page.goto(BASE + "/account");
+await page.getByRole("heading", { name: "Your account" }).waitFor();
 
 // Account deletion.
 await page.goto(BASE + "/account/delete");
