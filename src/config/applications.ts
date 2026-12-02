@@ -10,7 +10,7 @@ export type Application = {
   id: string;
   name: string;
   description: string;
-  category: "Explore" | "Contribute" | "Analyze" | "Validate" | "Compare";
+  category: "Explore" | "Contribute" | "Analyze" | "Compare";
   icon: ApplicationIcon;
 } & (
   | { status: "available"; externalUrl: ExternalUrl }
@@ -48,8 +48,8 @@ export const applications: readonly Application[] = [
     icon: "simulation",
   },
   {
-    id: "concrete-database-search",
-    name: "Concrete Database Search",
+    id: "experimental-database-search",
+    name: "Experimental Database Search",
     description:
       "Discover and explore experimental concrete datasets, including material properties, specimen configurations, experimental procedures, and measured responses.",
     category: "Explore",
@@ -58,24 +58,24 @@ export const applications: readonly Application[] = [
     icon: "database",
   },
   {
-    id: "parameter-identification",
-    name: "Parameter Identification",
+    id: "computational-database-search",
+    name: "Computational Database Search",
     description:
-      "Identify and calibrate computational model parameters using experimental observations.",
+      "Search and retrieve computational simulation results, including model definitions, parameter sets, simulation configurations, predicted responses, and provenance information.",
+    category: "Explore",
+    externalUrl: null,
+    status: "coming_soon",
+    icon: "database",
+  },
+  {
+    id: "parameter-identification-and-model-validation",
+    name: "Parameter Identification and Model Validation",
+    description:
+      "Identify and calibrate computational model parameters using experimental data, and assess model predictions against independent experimental observations.",
     category: "Analyze",
     externalUrl: null,
     status: "coming_soon",
     icon: "simulation",
-  },
-  {
-    id: "model-validation",
-    name: "Model Validation",
-    description:
-      "Assess the ability of computational models to predict physical behavior by comparing predictions with independent experimental observations.",
-    category: "Validate",
-    externalUrl: null,
-    status: "coming_soon",
-    icon: "experiment",
   },
   {
     id: "benchmarking",
