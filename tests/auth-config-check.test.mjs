@@ -6,7 +6,7 @@ test("environment checks report missing values without printing them", () => {
   const { results, config } = checkEnvironment({});
   assert.equal(config, null);
   assert.ok(results.some((result) => result.name === "SUPABASE_SECRET_KEY is set" && !result.ok));
-  assert.ok(results.find((result) => result.name === "Registration is not open").ok, "closed by default");
+  assert.ok(results.find((result) => result.name === "Self-registration is disabled").ok, "closed by default");
 });
 
 test("environment checks flag unsafe production settings", () => {
@@ -14,7 +14,7 @@ test("environment checks flag unsafe production settings", () => {
     CIVITA_AUTH_ENABLED: "1",
     CIVITA_AUTH_ALLOW_LOCAL: "1",
     CIVITA_TRUSTED_CLIENT_IP_HEADER: "x-test",
-    CIVITA_REGISTRATION: "open",
+    CIVITA_REGISTRATION: "local",
     SUPABASE_URL: "https://project.supabase.co",
     SUPABASE_PUBLISHABLE_KEY: "same",
     SUPABASE_SECRET_KEY: "same",
@@ -26,7 +26,8 @@ test("environment checks flag unsafe production settings", () => {
   for (const name of [
     "CIVITA_AUTH_ALLOW_LOCAL is not set",
     "CIVITA_TRUSTED_CLIENT_IP_HEADER is not set",
-    "Registration is not open",
+    "Self-registration is disabled",
+    "Shared accounts are listed in CIVITA_SHARED_ACCOUNT_EMAILS",
     "SUPABASE_SECRET_KEY differs from the publishable key",
     "CIVITA_DATABASE_URL is a PostgreSQL URL without sslmode",
     "CIVITA_DATABASE_URL does not use the postgres superuser",
@@ -53,14 +54,13 @@ test("database checks run read-only and roll back", async () => {
     async query(text) {
       statements.push(text.trim().split(/\s+/).slice(0, 2).join(" "));
       if (text.includes("login_role")) {
-        return { rows: [{ login_role: "civita_website", in_civita_app: true, is_superuser: false, ssl: true, server_version: "17.12", authentication_migration: true, rate_limit_migration: true, can_rate_limit: true, no_experimental_access: true, no_audit_read: true }] };
+        return { rows: [{ login_role: "civita_website", in_civita_app: true, is_superuser: false, ssl: true, server_version: "17.12", application_role_migration: true, rate_limit_migration: true, can_rate_limit: true, no_experimental_access: true, no_auth_access: true }] };
       }
       return { rows: [] };
     },
   };
-  const { results, policies } = await checkDatabase(client);
+  const { results } = await checkDatabase(client);
   assert.ok(results.every((result) => result.ok));
-  assert.deepEqual(policies, []);
   assert.equal(statements[0], "BEGIN READ");
   assert.equal(statements.at(-1), "ROLLBACK");
   assert.ok(statements.slice(1, -1).every((statement) => statement.startsWith("SELECT")));

@@ -12,7 +12,6 @@
 // authorized activation step.
 import pg from "pg";
 import { checkAuthSettings, checkDatabase, checkEnvironment } from "../src/lib/auth/config-check.mjs";
-import { policiesPublished } from "../src/lib/auth/policies.mjs";
 
 const args = new Set(process.argv.slice(2));
 let failed = 0;
@@ -43,16 +42,8 @@ if (args.has("--database") && config) {
   const client = new pg.Client({ connectionString: config.database.connectionString, ssl: config.database.ssl, connectionTimeoutMillis: 10_000 });
   try {
     await client.connect();
-    const { results: databaseResults, serverVersion, policies } = await checkDatabase(client);
+    const { results: databaseResults, serverVersion } = await checkDatabase(client);
     report(`Database (PostgreSQL ${serverVersion})`, databaseResults);
-    const current = Object.fromEntries(policies.map((row) => [row.document_type, row]));
-    const published = policiesPublished({
-      termsOfUse: current.terms_of_use?.version ?? null,
-      privacyPolicy: current.privacy_policy?.version ?? null,
-      termsOfUseSha256: current.terms_of_use?.content_sha256 ?? null,
-      privacyPolicySha256: current.privacy_policy?.content_sha256 ?? null,
-    });
-    console.log(`\nPolicies: ${published ? "the published versions match this website; registration can open" : "not published or not matching this website; registration stays closed"}`);
   } catch (error) {
     report("Database", [{ name: "Connection with certificate verification", ok: false, detail: error.code ?? error.name }]);
   } finally {

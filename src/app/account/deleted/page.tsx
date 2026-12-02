@@ -8,7 +8,7 @@ export default async function AccountDeletedPage() {
   await enabledConfiguration();
   return (
     <AccountPageShell
-      title="Your login account has been deleted"
+      title="Your account has been deleted"
       description="You have been signed out. Public CIVITA scientific resources remain available without an account."
     />
   );

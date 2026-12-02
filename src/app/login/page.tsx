@@ -15,15 +15,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const next = safeNextPath(params.next);
   if (await verifySession(await createSupabase(config))) redirect(next);
   return (
-    <AccountPageShell title="Sign in" description="Sign in to your CIVITA account. Public scientific resources remain available without an account.">
+    <AccountPageShell title="Sign in" description="Sign in to use CIVITA contribution workflows. Public scientific resources remain available without an account.">
       {params.link === "invalid" && <Notice tone="warning">That link is invalid or has expired. Request a new one.</Notice>}
       <LoginForm action="sign-in" next={next} />
       <p className="text-sm text-muted">
-        Need an account?{" "}
-        <Link href="/register" className="font-semibold text-accent underline">
-          Register
-        </Link>
-        . Waiting for a verification email?{" "}
+        CIVITA accounts are provisioned by the maintainer. Waiting for a verification email?{" "}
         <Link href="/register/verify" className="font-semibold text-accent underline">
           Resend it
         </Link>

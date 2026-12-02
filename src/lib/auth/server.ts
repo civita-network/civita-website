@@ -3,17 +3,15 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
-import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Pool } from "pg";
-import { accessRedirect, evaluateAccess } from "./authorization.mjs";
+import { accessRedirect, evaluateAccess, verifySession } from "./authorization.mjs";
 import { authConfiguration } from "./config.mjs";
-import { createAccountStore } from "./database.mjs";
-import { loadContext } from "./operations.mjs";
 import { createRateLimiter, trustedClientAddress } from "./rate-limit.mjs";
 
 type AuthConfiguration = NonNullable<ReturnType<typeof authConfiguration>>;
-type Requirement = "session" | "account" | "protected" | "administrator";
+type Requirement = "session" | "contributor";
 
 // Session cookies are read only on the server. The browser never runs a Supabase
 // client, so the cookies are HttpOnly.
@@ -44,13 +42,14 @@ export async function createSupabase(config: AuthConfiguration) {
           for (const { name, value, options } of cookiesToSet) store.set(name, value, options);
         } catch {
           // Server Components cannot set cookies. The proxy refreshes sessions
-          // before rendering, and Server Actions can set them.
+          // before rendering, and route handlers can set them.
         }
       },
     },
   });
 }
 
+// The only CIVITA database use is RL-01 rate limiting, through a login role in civita_app.
 const globalPool = globalThis as typeof globalThis & { civitaAccountPool?: Pool };
 
 function pool(config: AuthConfiguration) {
@@ -63,11 +62,6 @@ function pool(config: AuthConfiguration) {
     application_name: "civita-website",
   });
   return globalPool.civitaAccountPool;
-}
-
-export function accountStore(config: AuthConfiguration) {
-  const db = pool(config);
-  return createAccountStore((text: string, values: unknown[]) => db.query(text, values));
 }
 
 function adminClient(config: AuthConfiguration) {
@@ -95,11 +89,10 @@ export async function requestDependencies() {
   return {
     config,
     supabase: await createSupabase(config),
-    store: accountStore(config),
     client: trustedClientAddress(await headers()),
     rateLimit: createRateLimiter({ query: (text: string, values: unknown[]) => db.query(text, values), secret: config.rateLimitSecret }),
     admin: {
-      // Creates an unconfirmed Auth user. Returns a coarse error code only.
+      // Local-development registration only. Returns a coarse error code.
       async createUser(email: string, password: string) {
         const { data, error } = await adminClient(config).auth.admin.createUser({ email, password, email_confirm: false });
         if (error || !data.user) {
@@ -121,11 +114,11 @@ export async function requestDependencies() {
 
 export type RequestDependencies = Awaited<ReturnType<typeof requestDependencies>>;
 
-// For Server Components: returns the verified context or redirects.
+// For Server Components: returns the verified identity or redirects.
 export async function requirePageAccess(requirement: Requirement, nextPath: string) {
   const deps = await requestDependencies();
-  const context = await loadContext(deps);
-  const access = evaluateAccess(context.identity, context.status, requirement);
+  const identity = await verifySession(deps.supabase);
+  const access = evaluateAccess(identity, requirement);
   if (!access.allowed) redirect(accessRedirect(access.reason, nextPath));
-  return { deps, ...context };
+  return { deps, identity: identity! };
 }

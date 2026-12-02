@@ -6,7 +6,6 @@
 // no account controls. Public pages never depend on this configuration.
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
-const REGISTRATION_MODES = new Set(["closed", "allowlist", "open"]);
 
 function isLocalHost(hostname) {
   return LOCAL_HOSTS.has(hostname);
@@ -46,22 +45,33 @@ function parseDatabase(env, allowLocal) {
   return null;
 }
 
+// Self-registration through the website is disabled in production. It can be
+// enabled only for local development and testing (CIVITA_REGISTRATION=local on a
+// non-production or explicitly local deployment). Production accounts are
+// provisioned manually through the Supabase dashboard.
 export function registrationPolicy(env = process.env) {
-  const mode = env.CIVITA_REGISTRATION ?? "closed";
-  if (!REGISTRATION_MODES.has(mode)) return { mode: "closed", allowlist: new Set() };
-  const allowlist = new Set(
-    (env.CIVITA_REGISTRATION_ALLOWLIST ?? "")
+  const local = env.NODE_ENV !== "production" || env.CIVITA_AUTH_ALLOW_LOCAL === "1";
+  return { mode: env.CIVITA_REGISTRATION === "local" && local ? "local" : "closed" };
+}
+
+export function registrationAllowed(policy) {
+  return policy.mode === "local";
+}
+
+// Shared accounts (for example the generic development account) are used by
+// several collaborators. Their credentials are managed only by the maintainer, so
+// the website does not let them change the password or delete the account.
+export function sharedAccounts(env = process.env) {
+  return new Set(
+    (env.CIVITA_SHARED_ACCOUNT_EMAILS ?? "")
       .split(",")
       .map((entry) => entry.trim().toLowerCase())
       .filter(Boolean),
   );
-  return { mode, allowlist };
 }
 
-export function registrationAllowed(policy, email) {
-  if (policy.mode === "open") return true;
-  if (policy.mode === "allowlist") return typeof email === "string" && policy.allowlist.has(email.trim().toLowerCase());
-  return false;
+export function isSharedAccount(config, email) {
+  return typeof email === "string" && config.sharedAccounts.has(email.trim().toLowerCase());
 }
 
 export function authConfiguration(env = process.env) {
@@ -86,6 +96,7 @@ export function authConfiguration(env = process.env) {
     database,
     rateLimitSecret,
     registration: registrationPolicy(env),
+    sharedAccounts: sharedAccounts(env),
   };
 }
 

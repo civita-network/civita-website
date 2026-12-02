@@ -68,12 +68,13 @@ roster.
 
 ## Accounts and authentication
 
-CIVITA accounts (registration, sign-in, verification, recovery, profiles, policy
-acceptance, MFA, and account deletion) are implemented but stay disabled until
+CIVITA uses minimal email-and-password accounts through Supabase Auth (sign-in,
+verification, recovery, password change, sign-out, deletion) to control access
+to contribution workflows. Accounts are provisioned by the maintainer;
+self-registration is disabled. Authentication stays disabled until
 `CIVITA_AUTH_ENABLED=1` and the server-side settings in `.env.example` are
-configured. Registration remains closed by default. See
-[the authentication guide](docs/authentication.md) for the security model,
-required Supabase settings, and tests.
+configured. See [the authentication guide](docs/authentication.md) and
+[contribution integration notes](docs/contribution-integration.md).
 
 ## Project layout
 

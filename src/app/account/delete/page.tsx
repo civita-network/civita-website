@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { AccountPageShell } from "@/components/account/page-shell";
 import { DeleteAccountForm } from "@/components/account/forms";
+import { isSharedAccount } from "@/lib/auth/config.mjs";
 import { requirePageAccess } from "@/lib/auth/server";
 
-export const metadata: Metadata = { title: "Delete login account | CIVITA", robots: { index: false } };
+export const metadata: Metadata = { title: "Delete account | CIVITA", robots: { index: false } };
 
 export default async function DeleteAccountPage() {
-  await requirePageAccess("account", "/account/delete");
+  const { deps, identity } = await requirePageAccess("session", "/account/delete");
+  if (isSharedAccount(deps.config, identity.email)) redirect("/account");
   return (
-    <AccountPageShell title="Delete login account" description="Deletion is permanent and signs you out on every device.">
+    <AccountPageShell title="Delete account" description="Deletion is permanent and signs you out on every device.">
       <div className="max-w-[65ch] space-y-3 text-sm leading-relaxed text-slate">
-        <p>Deleting your login account removes your researcher profile and ends access to authenticated CIVITA tools.</p>
+        <p>Deleting your account removes your email address, password, and sessions from CIVITA&apos;s authentication service.</p>
         <p>
-          Scientific submissions that CIVITA has accepted remain part of the permanent repository. CIVITA keeps the minimum
-          provenance needed to attribute them, together with the record of the policies you accepted, as described in the
-          Privacy Policy. You cannot delete accepted submissions yourself.
+          Scientific records keep their own identifiers and do not depend on your account. Records that CIVITA has accepted remain in
+          CIVITA after your account is deleted.
         </p>
-        <p>If you register again later, you receive a new account that is not linked to this one.</p>
+        <p>If you need an account again later, the maintainer provisions a new one.</p>
       </div>
       <DeleteAccountForm action="delete-account" />
     </AccountPageShell>

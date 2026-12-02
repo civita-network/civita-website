@@ -3,30 +3,25 @@ import Link from "next/link";
 import { AccountPageShell, Notice } from "@/components/account/page-shell";
 import { RegisterForm } from "@/components/account/forms";
 import { registrationState } from "@/lib/auth/operations.mjs";
-import { countryOptions } from "@/lib/auth/profile.mjs";
-import { accountStore, enabledConfiguration } from "@/lib/auth/server";
+import { enabledConfiguration } from "@/lib/auth/server";
 
 export const metadata: Metadata = { title: "Register | CIVITA", robots: { index: false } };
 
 export default async function RegisterPage() {
   const config = await enabledConfiguration();
-  const state = await registrationState({ config, store: accountStore(config) });
-  const open = state.mode !== "closed" && state.policiesReady;
+  const { open } = registrationState({ config });
   return (
-    <AccountPageShell
-      title="Register"
-      description="A CIVITA account is needed to contribute scientific data and use authenticated tools. Browsing public resources does not require an account."
-    >
+    <AccountPageShell title="Register" description="Browsing public scientific resources does not require an account.">
       {open ? (
         <>
-          {state.mode === "allowlist" && <Notice>Registration is currently limited to designated test accounts.</Notice>}
-          <RegisterForm action="register" countries={countryOptions()} versions={state.versions} />
+          <Notice tone="warning">Local development registration. Self-registration is not available on civita.network.</Notice>
+          <RegisterForm action="register" />
         </>
       ) : (
-        <Notice>Registration is not open yet. Public scientific resources remain available without an account.</Notice>
+        <Notice>Registration is not available. CIVITA accounts are provisioned by the maintainer.</Notice>
       )}
       <p className="text-sm text-muted">
-        Already registered?{" "}
+        Already have an account?{" "}
         <Link href="/login" className="font-semibold text-accent underline">
           Sign in
         </Link>

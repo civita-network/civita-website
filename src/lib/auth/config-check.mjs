@@ -3,7 +3,7 @@
 // include secret values.
 
 import { X509Certificate } from "node:crypto";
-import { authConfiguration, registrationPolicy } from "./config.mjs";
+import { authConfiguration, registrationPolicy, sharedAccounts } from "./config.mjs";
 
 const REQUIRED = [
   "CIVITA_AUTH_ENABLED",
@@ -46,8 +46,9 @@ export function checkEnvironment(env) {
   results.push(check("CIVITA_DATABASE_CA_CERT is a valid certificate", certificate, certificate ? `subject ${certificate.subject.replaceAll("\n", ", ")}` : ""));
   results.push(check("CIVITA_DATABASE_CA_CERT has not expired", certificate && new Date(certificate.validTo) > new Date(), certificate ? `valid to ${certificate.validTo}` : ""));
 
-  const registration = registrationPolicy(env);
-  results.push(check("Registration is not open", registration.mode !== "open", `mode ${registration.mode}, ${registration.allowlist.size} designated address(es)`));
+  results.push(check("Self-registration is disabled", registrationPolicy({ ...env, NODE_ENV: "production" }).mode === "closed" && env.CIVITA_REGISTRATION !== "local", env.CIVITA_REGISTRATION ? `CIVITA_REGISTRATION=${env.CIVITA_REGISTRATION}` : "closed"));
+  const shared = sharedAccounts(env);
+  results.push(check("Shared accounts are listed in CIVITA_SHARED_ACCOUNT_EMAILS", shared.size > 0, `${shared.size} shared account(s)`));
 
   const config = authConfiguration({ ...env, NODE_ENV: "production" });
   results.push(check("The website would enable authentication with this configuration", config, config ? `site ${config.siteOrigin}` : "authentication would stay disabled"));
@@ -72,15 +73,11 @@ const DATABASE_SQL = `SELECT
   (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user) AS is_superuser,
   (SELECT ssl FROM pg_catalog.pg_stat_ssl WHERE pid = pg_catalog.pg_backend_pid()) AS ssl,
   pg_catalog.current_setting('server_version') AS server_version,
-  pg_catalog.to_regprocedure('infrastructure.get_account_status(uuid)') IS NOT NULL AS authentication_migration,
+  pg_catalog.has_schema_privilege('infrastructure', 'USAGE') AS application_role_migration,
   pg_catalog.to_regprocedure('infrastructure.consume_rate_limits(text[],text[],integer[])') IS NOT NULL AS rate_limit_migration,
   pg_catalog.has_function_privilege('infrastructure.consume_rate_limits(text[],text[],integer[])', 'EXECUTE') AS can_rate_limit,
   NOT pg_catalog.has_schema_privilege('experimental_database', 'USAGE') AS no_experimental_access,
-  NOT pg_catalog.has_table_privilege('infrastructure.audit_events', 'SELECT') AS no_audit_read`;
-
-const POLICY_SQL = `SELECT DISTINCT ON (document_type) document_type, version, content_sha256
-  FROM infrastructure.policy_documents WHERE effective_at <= pg_catalog.now()
-  ORDER BY document_type, effective_at DESC`;
+  NOT pg_catalog.has_schema_privilege('auth', 'USAGE') AS no_auth_access`;
 
 // Runs only reads inside a READ ONLY transaction on the website's own connection.
 export async function checkDatabase(client) {
@@ -91,15 +88,13 @@ export async function checkDatabase(client) {
       check("Connected over TLS", row.ssl === true),
       check("Login role is a member of civita_app", row.in_civita_app === true, `role ${row.login_role}`),
       check("Login role is not a superuser", row.is_superuser === false),
-      check("Authentication migration is applied", row.authentication_migration === true),
+      check("Application role migration is applied", row.application_role_migration === true),
       check("Rate-limiting migration is applied", row.rate_limit_migration === true),
       check("Login role can consume rate limits", row.rate_limit_migration && row.can_rate_limit === true),
       check("Login role has no experimental_database access", row.no_experimental_access === true),
-      check("Login role cannot read the audit log", !row.authentication_migration || row.no_audit_read === true),
+      check("Login role has no access to Supabase Auth data", row.no_auth_access === true),
     ];
-    let policies = [];
-    if (row.authentication_migration) ({ rows: policies } = await client.query(POLICY_SQL));
-    return { results, serverVersion: row.server_version, policies };
+    return { results, serverVersion: row.server_version };
   } finally {
     await client.query("ROLLBACK");
   }

@@ -37,21 +37,11 @@ export const OPERATION_LIMITS = Object.freeze({
     { policy: "auth.verification_resend.account", dimension: "account" },
     { policy: "auth.email.global", dimension: "global" },
   ],
-  // Secure email change sends a message to both addresses.
-  email_change: [
-    { policy: "auth.email_change.user", dimension: "user" },
-    { policy: "auth.email.global", dimension: "global", cost: 2 },
-  ],
   password_check: [
     { policy: "auth.password_check.client", dimension: "client" },
     { policy: "auth.password_check.user", dimension: "user", failureOnly: true },
   ],
   password_change: [{ policy: "auth.password_change.user", dimension: "user" }],
-  mfa_verify: [
-    { policy: "auth.mfa_verify.client", dimension: "client" },
-    { policy: "auth.mfa_verify.user", dimension: "user", failureOnly: true },
-  ],
-  mfa_enroll: [{ policy: "auth.mfa_enroll.user", dimension: "user" }],
 });
 
 export class RateLimitUnavailable extends Error {

@@ -34,52 +34,6 @@ export function TextField({
   );
 }
 
-export function SelectField({
-  label,
-  name,
-  error,
-  options,
-  ...props
-}: ComponentProps<"select"> & { label: string; name: string; error?: string; options: { value: string; label: string }[] }) {
-  return (
-    <div>
-      <label htmlFor={name} className="block text-sm font-semibold text-primary">
-        {label}
-      </label>
-      <select id={name} name={name} aria-invalid={error ? true : undefined} aria-describedby={error ? `${name}-error` : undefined} className={inputClass} {...props}>
-        <option value="">Select…</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      {error && (
-        <p id={`${name}-error`} className="mt-1 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function CheckboxField({
-  name,
-  error,
-  children,
-  ...props
-}: ComponentProps<"input"> & { name: string; error?: string; children: ReactNode }) {
-  return (
-    <div>
-      <label className="flex items-start gap-3 text-sm leading-relaxed text-slate">
-        <input type="checkbox" name={name} aria-invalid={error ? true : undefined} className="mt-1 size-4 shrink-0 accent-accent" {...props} />
-        <span>{children}</span>
-      </label>
-      {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
-    </div>
-  );
-}
-
 export function SubmitButton({
   children,
   pending,

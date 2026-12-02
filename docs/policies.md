@@ -1,6 +1,8 @@
 # CIVITA Terms of Use and Privacy Policy
 
-The policy text is in [`src/lib/auth/policy-content.mjs`](../src/lib/auth/policy-content.mjs) and is served at `/terms` and `/privacy` while authentication is enabled. The current draft versions are **Terms of Use 1.0** and **Privacy Policy 1.0**, pending legal review.
+> **Status (December 2, 2026).** Policy approval is deferred, and the website no longer serves `/terms` or `/privacy` or requires policy acceptance: the revised minimal authentication architecture provisions accounts manually and collects only an email address and password. The draft text below is preserved unchanged. It still describes the earlier design (researcher profiles, permanent account-UUID provenance, two-factor factors, and audit records), so it **must be revised to match the revised architecture before publication**. That revision is a policy decision and is not made here.
+
+The policy text is in [`src/lib/auth/policy-content.mjs`](../src/lib/auth/policy-content.mjs). The current draft versions are **Terms of Use 1.0** and **Privacy Policy 1.0**, pending legal review.
 
 ## Versions and digests
 
@@ -11,7 +13,7 @@ Each version is identified by its number and by the SHA-256 digest of its canoni
 | Terms of Use | 1.0 | `8dfd27c4baaa230ffb7feeaa9c7ec0977f40a24be14864a9b7e36245ce00fcb4` |
 | Privacy Policy | 1.0 | `adf6677c9d105b434dd1990ef438976f71c6c7ee0ba9dcf061bcab3c093d42ef` |
 
-The civita-infrastructure file `supabase/pending/publish_policy_documents_v1.sql` inserts these rows into `infrastructure.policy_documents`. It stays outside `supabase/migrations/` until the policies are approved, and is then released under a new timestamp. The website treats a version as in effect, and opens registration and reacceptance, only when the database's current version and digest of both documents equal the manifest and the served text still produces the manifest digests. Otherwise the policy pages say the version is not yet in effect and registration stays closed.
+The civita-infrastructure file `supabase/pending/publish_policy_documents_v1.sql` inserts these rows into `infrastructure.policy_documents`. It stays outside `supabase/migrations/` until the policies are approved, and is then released under a new timestamp. It requires `supabase/pending/create_policy_documents.sql` first. `policiesPublished()` in `src/lib/auth/policies.mjs` still checks that a database version and digest match the manifest, for use when policy acceptance is reintroduced.
 
 ## Changing a policy
 

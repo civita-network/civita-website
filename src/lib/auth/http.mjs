@@ -6,25 +6,15 @@
 // data. Every operation still derives identity from the verified session.
 
 import * as operations from "./operations.mjs";
+import { AuthUnavailable } from "./authorization.mjs";
 import { RateLimitUnavailable } from "./rate-limit.mjs";
 
 export const ACCOUNT_OPERATIONS = Object.freeze({
   "sign-in": operations.signIn,
-  "mfa-verify": operations.verifyMfa,
-  reauthenticate: operations.reauthenticate,
-  register: operations.registerResearcher,
-  "complete-registration": async (deps, form) => {
-    const result = await operations.completeRegistration(deps, form);
-    return result.ok ? { ...result, redirect: "/account" } : result;
-  },
+  register: operations.registerAccount,
   "password-reset": operations.requestPasswordReset,
   "password-change": operations.changePassword,
-  "email-change": operations.changeEmail,
-  profile: operations.updateProfile,
-  policies: operations.acceptCurrentPolicies,
   "verification-resend": operations.resendVerification,
-  "totp-enroll": (deps) => operations.enrollTotp(deps),
-  "totp-confirm": operations.confirmTotp,
   "delete-account": operations.deleteOwnAccount,
 });
 
@@ -59,8 +49,8 @@ export async function handleAccountPost(request, operationName, { resolve, siteO
     if (!deps) return json({ ok: false, message: "Not found." }, 404);
     result = await operation(deps, form);
   } catch (error) {
-    log(error instanceof RateLimitUnavailable ? "rate limiting unavailable" : "account operation failed", error?.name ?? "error");
-    // Fail closed: without the rate limiter or database nothing reaches the Auth provider.
+    log(error instanceof RateLimitUnavailable ? "rate limiting unavailable" : error instanceof AuthUnavailable ? "authentication unavailable" : "account operation failed", error?.name ?? "error");
+    // Fail closed: without the rate limiter, database, or Auth service nothing proceeds.
     return json(UNAVAILABLE, 503, { "Retry-After": "30" });
   }
 

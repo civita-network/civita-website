@@ -10,7 +10,7 @@ import {
   pseudonym,
   trustedClientAddress,
 } from "../src/lib/auth/rate-limit.mjs";
-import { USER, deps, fakeRateLimit, fakeStore, fakeSupabase, form, status } from "./auth-support.mjs";
+import { USER, deps, fakeRateLimit, fakeSupabase, form } from "./auth-support.mjs";
 
 const SECRET = "synthetic-rate-limit-secret-0123456789";
 const ON_VERCEL = { VERCEL: "1", NODE_ENV: "production" };
@@ -96,13 +96,10 @@ test("unidentified clients share one conservative subject", async () => {
   assert.equal(calls[1][1][0], calls[0][1][0]);
 });
 
-test("email changes cost two account emails; absent subjects are skipped", async () => {
+test("absent subjects are skipped", async () => {
   const { limiter, calls } = recordingLimiter();
-  await limiter.check("email_change", { client: "203.0.113.7", user: USER });
-  assert.deepEqual(calls[0][0], ["auth.email_change.user", "auth.email.global"]);
-  assert.deepEqual(calls[0][2], [1, 2]);
   await limiter.check("registration", { client: "203.0.113.7", account: "" });
-  assert.deepEqual(calls[1][0], ["auth.registration.client", "auth.email.global"]);
+  assert.deepEqual(calls[0][0], ["auth.registration.client", "auth.email.global"]);
 });
 
 test("a denied dimension denies the request and reports the longest retry", async () => {
@@ -121,7 +118,7 @@ test("database failures make the limiter unavailable rather than permissive", as
 
 test("every limited operation uses only seeded policies", () => {
   const policies = new Set(Object.values(OPERATION_LIMITS).flat().map((limit) => limit.policy));
-  assert.equal(policies.size, 17);
+  assert.equal(policies.size, 13);
   for (const policy of policies) assert.match(policy, /^auth\.[a-z_]+\.(client|account|user|global)$/);
 });
 
@@ -177,49 +174,34 @@ test("Auth provider rate-limit responses become 429 results", async () => {
   assert.equal(d.rateLimit.failures.length, 0, "provider limits are not counted as wrong passwords");
 });
 
-test("registration, resend, email change, enrollment, and password checks are limited", async () => {
+test("registration, resend, and password checks are limited", async () => {
   const registration = deps({ rateLimit: fakeRateLimit({ deny: { registration: 3600 } }) });
-  const fields = { firstName: "Ada", lastName: "Lovelace", institution: "AE", countryCode: "GB", email: "ada@example.test", password: "correct horse battery", passwordConfirmation: "correct horse battery", acceptPolicies: "on", termsVersion: "1.0", privacyVersion: "1.0" };
-  assert.equal((await operations.registerResearcher(registration, form(fields))).status, 429);
+  assert.equal((await operations.registerAccount(registration, form({ email: "ada@example.test", password: "correct horse battery", passwordConfirmation: "correct horse battery" }))).status, 429);
   assert.equal(registration.admin.created.length, 0);
 
   const resend = deps({ rateLimit: fakeRateLimit({ deny: { verification_resend: 60 } }), supabase: fakeSupabase({ user: null }) });
   assert.equal((await operations.resendVerification(resend, form({ email: "a@example.test" }))).status, 429);
   assert.equal(called(resend.supabase, "resend").length, 0);
 
-  const emailChange = deps({ rateLimit: fakeRateLimit({ deny: { email_change: 60 } }) });
-  assert.equal((await operations.changeEmail(emailChange, form({ newEmail: "new@example.test", currentPassword: "correct horse battery" }))).status, 429);
-  assert.equal(called(emailChange.supabase, "updateUser").length, 0);
-
-  const enroll = deps({ rateLimit: fakeRateLimit({ deny: { mfa_enroll: 60 } }) });
-  assert.equal((await operations.enrollTotp(enroll)).status, 429);
-  assert.equal(called(enroll.supabase, "enroll").length, 0);
-
   const deletion = deps({ rateLimit: fakeRateLimit({ deny: { password_check: 900 } }) });
   assert.equal((await operations.deleteOwnAccount(deletion, form({ confirmation: "DELETE", password: "correct horse battery" }))).status, 429);
-  assert.equal(called(deletion.store, "deleteAccount").length, 0);
+  assert.equal(deletion.admin.deleted.length, 0);
+
+  const change = deps({ rateLimit: fakeRateLimit({ deny: { password_change: 3600 } }) });
+  assert.equal((await operations.changePassword(change, form({ password: "a brand new passphrase", passwordConfirmation: "a brand new passphrase" }))).status, 429);
+  assert.equal(called(change.supabase, "updateUser").length, 0);
 });
 
-test("wrong passwords and MFA codes count against the session user", async () => {
+test("wrong passwords count against the session user", async () => {
   const deletion = deps();
   await operations.deleteOwnAccount(deletion, form({ confirmation: "DELETE", password: "guess" }));
   assert.deepEqual(deletion.rateLimit.failures, [["password_check", { client: "203.0.113.7", user: USER }]]);
-
-  const factors = [{ id: "factor-1", factor_type: "totp", status: "verified" }];
-  const mfa = deps({ supabase: fakeSupabase({ factors, challengeError: { status: 422, code: "mfa_verification_failed" } }) });
-  await operations.verifyMfa(mfa, form({ code: "123456" }));
-  assert.deepEqual(mfa.rateLimit.failures, [["mfa_verify", { client: "203.0.113.7", user: USER }]]);
-  const limited = deps({ supabase: fakeSupabase({ factors }), rateLimit: fakeRateLimit({ deny: { mfa_verify: 300 } }) });
-  assert.equal((await operations.verifyMfa(limited, form({ code: "123456" }))).status, 429);
-  assert.equal(called(limited.supabase, "challengeAndVerify").length, 0);
 });
 
 test("limited operations still enforce the existing authorization rules", async () => {
   const anonymous = deps({ supabase: fakeSupabase({ user: null }) });
-  assert.equal((await operations.enrollTotp(anonymous)).ok, false);
+  assert.equal((await operations.changePassword(anonymous, form({ password: "a brand new passphrase", passwordConfirmation: "a brand new passphrase" }))).ok, false);
   assert.equal(anonymous.rateLimit.checks.length, 0, "unauthenticated requests are refused before limits are consumed");
-  const deleted = deps({ store: fakeStore({ accountStatus: status({ accountActive: false }) }) });
-  assert.equal((await operations.changeEmail(deleted, form({ newEmail: "x@example.test", currentPassword: "correct horse battery" }))).ok, false);
 });
 
 // HTTP interface -------------------------------------------------------------------
@@ -275,6 +257,21 @@ test("successful operations return their result as JSON", async () => {
   const response = await handleAccountPost(post("sign-in", body()), "sign-in", { resolve: async () => deps(), siteOrigin: ORIGIN });
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, redirect: "/account" });
+});
+
+test("removed account operations are not routable", async () => {
+  for (const operation of ["profile", "policies", "email-change", "mfa-verify", "totp-enroll", "totp-confirm", "complete-registration", "reauthenticate"]) {
+    assert.equal((await handleAccountPost(post(operation, body()), operation, { resolve: async () => deps(), siteOrigin: ORIGIN })).status, 404, operation);
+  }
+});
+
+test("an unavailable Auth service fails closed with HTTP 503", async () => {
+  const d = deps({ supabase: fakeSupabase({ userError: { name: "AuthRetryableFetchError", status: 0 } }) });
+  const data = new FormData();
+  data.set("password", "a brand new passphrase");
+  data.set("passwordConfirmation", "a brand new passphrase");
+  const response = await handleAccountPost(post("password-change", data), "password-change", { resolve: async () => d, siteOrigin: ORIGIN });
+  assert.equal(response.status, 503);
 });
 
 // With a sibling civita-infrastructure checkout, every policy used here must be

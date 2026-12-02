@@ -1,11 +1,19 @@
 import { POLICY_DIGESTS, POLICY_VERSIONS } from "../src/lib/auth/policies.mjs";
 
 // Test doubles for the authentication modules. They record every call so tests
-// can assert which identities reach Supabase and the database.
+// can assert which identities reach Supabase.
 
 export const USER = "6f1d8c1e-4b7a-4c2e-9a51-0d3c2b1a9e7f";
 export const OTHER = "0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d";
 export const NOW = 1_800_000_000;
+export const SHARED_EMAIL = "development@civita.test";
+
+export const PUBLISHED = Object.freeze({
+  termsOfUse: POLICY_VERSIONS.termsOfUse,
+  privacyPolicy: POLICY_VERSIONS.privacyPolicy,
+  termsOfUseSha256: POLICY_DIGESTS.termsOfUse,
+  privacyPolicySha256: POLICY_DIGESTS.privacyPolicy,
+});
 
 export function form(entries) {
   const data = new FormData();
@@ -14,21 +22,20 @@ export function form(entries) {
 }
 
 export function fakeSupabase({
-  user = { id: USER, email: "researcher@example.test" },
+  user = { id: USER, email: "researcher@example.test", email_confirmed_at: "2026-12-01T00:00:00Z" },
+  userError = null,
   claims = { sub: USER, aal: "aal1", session_id: "s1", amr: [{ method: "password", timestamp: NOW - 60 }] },
   signInError = null,
-  levels = { currentLevel: "aal1", nextLevel: "aal1" },
-  factors = [],
-  challengeError = null,
 } = {}) {
   const calls = [];
   const record = (name, ...args) => calls.push([name, ...args]);
-  const supabase = {
+  return {
     calls,
     auth: {
       async getUser() {
         record("getUser");
-        return user ? { data: { user }, error: null } : { data: { user: null }, error: { message: "no session" } };
+        if (userError) return { data: { user: null }, error: userError };
+        return user ? { data: { user }, error: null } : { data: { user: null }, error: { status: 401, message: "no session" } };
       },
       async getClaims() {
         record("getClaims");
@@ -54,71 +61,7 @@ export function fakeSupabase({
         record("updateUser", attributes, options);
         return { data: { user }, error: null };
       },
-      mfa: {
-        async getAuthenticatorAssuranceLevel() {
-          record("getAuthenticatorAssuranceLevel");
-          return { data: levels, error: null };
-        },
-        async listFactors() {
-          record("listFactors");
-          return { data: { all: factors, totp: factors.filter((factor) => factor.factor_type === "totp") }, error: null };
-        },
-        async challengeAndVerify(args) {
-          record("challengeAndVerify", args);
-          return { data: {}, error: challengeError };
-        },
-        async enroll(args) {
-          record("enroll", args);
-          return { data: { id: "factor-new", totp: { qr_code: "data:image/svg+xml;utf8,<svg/>", secret: "SECRET" } }, error: null };
-        },
-        async unenroll(args) {
-          record("unenroll", args);
-          return { data: {}, error: null };
-        },
-      },
     },
-  };
-  return supabase;
-}
-
-export function status(overrides = {}) {
-  return {
-    userId: USER,
-    accountExists: true,
-    accountActive: true,
-    emailVerified: true,
-    profileComplete: true,
-    policiesCurrent: true,
-    isAdministrator: false,
-    ...overrides,
-  };
-}
-
-export const PUBLISHED = Object.freeze({
-  termsOfUse: POLICY_VERSIONS.termsOfUse,
-  privacyPolicy: POLICY_VERSIONS.privacyPolicy,
-  termsOfUseSha256: POLICY_DIGESTS.termsOfUse,
-  privacyPolicySha256: POLICY_DIGESTS.privacyPolicy,
-});
-
-export function fakeStore({ accountStatus = status(), policies = PUBLISHED, fail = null } = {}) {
-  const calls = [];
-  const method = (name, result) => async (...args) => {
-    calls.push([name, ...args]);
-    if (fail?.[name]) throw fail[name];
-    return typeof result === "function" ? result(...args) : result;
-  };
-  return {
-    calls,
-    status: method("status", () => accountStatus),
-    currentPolicies: method("currentPolicies", () => policies),
-    register: method("register"),
-    updateProfile: method("updateProfile"),
-    acceptPolicy: method("acceptPolicy"),
-    deleteAccount: method("deleteAccount"),
-    grantAdministrator: method("grantAdministrator"),
-    revokeAdministrator: method("revokeAdministrator"),
-    recordAdministrativeAction: method("recordAdministrativeAction", 42),
   };
 }
 
@@ -141,22 +84,25 @@ export function fakeRateLimit({ deny = {}, unavailable = false } = {}) {
   };
 }
 
-export function deps(overrides = {}, { createResult = { userId: USER } } = {}) {
-  const adminCalls = [];
+export function deps(overrides = {}, { createResult = { userId: USER }, registration = "local" } = {}) {
+  const deleted = [];
   const created = [];
   return {
     supabase: fakeSupabase(),
-    store: fakeStore(),
-    config: { siteOrigin: "https://civita.network", registration: { mode: "open", allowlist: new Set() } },
+    config: {
+      siteOrigin: "https://civita.network",
+      registration: { mode: registration },
+      sharedAccounts: new Set([SHARED_EMAIL]),
+    },
     admin: {
-      calls: adminCalls,
+      deleted,
       created,
       async createUser(email, password) {
         created.push({ email, password });
         return createResult;
       },
       async deleteUser(userId) {
-        adminCalls.push(userId);
+        deleted.push(userId);
       },
     },
     verifyPassword: async (email, password) => (password === "correct horse battery" ? USER : null),
@@ -165,8 +111,4 @@ export function deps(overrides = {}, { createResult = { userId: USER } } = {}) {
     now: NOW,
     ...overrides,
   };
-}
-
-export function sqlError(code) {
-  return Object.assign(new Error(`SQLSTATE ${code}`), { code });
 }

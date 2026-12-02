@@ -1,20 +1,32 @@
-// Server-side identity and authorization (AUTH-03, AUTH-07, AUTH-10).
+// Server-side identity and authorization for the minimal email-and-password
+// architecture (CIVITA-ADR-INF-0004, revised).
 //
-// Acting user identities come only from the Supabase session: getUser() confirms
-// the session with the Auth server, and getClaims() verifies the access token
-// signature and supplies the assurance level (aal) and authentication methods
-// (amr). Client-submitted UUIDs are never used.
+// Supabase Auth is the only account store. The acting identity comes only from the
+// Supabase session: getUser() confirms the session with the Auth server, and
+// getClaims() verifies the access token, and both must name the same user.
+// Client-submitted UUIDs are never used.
+//
+// Access levels:
+//   visitor      no session; public scientific resources only
+//   session      a valid Supabase session (account and security pages)
+//   contributor  a valid session with a verified email address; may use explicitly
+//                authorized contribution and testing workflows. Being a
+//                contributor never grants write access to authoritative records.
 
 export const RECENT_AUTHENTICATION_SECONDS = 10 * 60;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export class AccessDenied extends Error {
-  constructor(reason) {
-    super(`Access denied: ${reason}`);
-    this.name = "AccessDenied";
-    this.reason = reason;
+// The Auth service could not be reached or failed; distinct from "not signed in".
+export class AuthUnavailable extends Error {
+  constructor(cause) {
+    super("Authentication service unavailable", { cause });
+    this.name = "AuthUnavailable";
   }
+}
+
+function serviceFailure(error) {
+  return Boolean(error) && (error.name === "AuthRetryableFetchError" || error.status === 0 || error.status >= 500);
 }
 
 function normalizeAmr(amr) {
@@ -25,23 +37,25 @@ function normalizeAmr(amr) {
 }
 
 // Returns the verified identity, or null when there is no valid session.
+// Throws AuthUnavailable when the Auth service cannot answer.
 export async function verifySession(supabase) {
   const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (serviceFailure(userError)) throw new AuthUnavailable(userError);
   const user = userData?.user;
   if (userError || !user || typeof user.id !== "string" || !UUID.test(user.id)) return null;
 
   const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  if (serviceFailure(claimsError)) throw new AuthUnavailable(claimsError);
   const claims = claimsData?.claims;
   if (claimsError || !claims || claims.sub !== user.id || claims.is_anonymous === true) return null;
 
   return {
     userId: user.id,
     email: typeof user.email === "string" ? user.email : null,
+    // From the Auth server's user record, not from the browser.
+    emailVerified: typeof user.email_confirmed_at === "string" && user.email_confirmed_at !== "",
     sessionId: typeof claims.session_id === "string" ? claims.session_id : null,
-    aal: claims.aal === "aal2" ? "aal2" : "aal1",
     amr: normalizeAmr(claims.amr),
-    // From the Auth server's user record: an enrolled factor must be used.
-    mfaEnrolled: Array.isArray(user.factors) && user.factors.some((factor) => factor?.status === "verified"),
   };
 }
 
@@ -54,55 +68,15 @@ export function isRecentlyAuthenticated(identity, now = Date.now() / 1000, windo
   return now - lastAuthenticatedAt(identity) <= window;
 }
 
-const LEVELS = ["session", "account", "protected", "administrator"];
-
-// Decides whether a verified identity with the given database account status
-// satisfies a requirement:
-//   session        any valid Supabase session
-//   account        an active CIVITA account with a researcher profile
-//   protected      also a verified email and acceptance of the current policies
-//   administrator  also an administrator assignment, aal2 (MFA), and recent authentication
-// Beyond `session`, a user who has enrolled an MFA factor must have completed it (aal2).
-export function evaluateAccess(identity, status, requirement, now = Date.now() / 1000) {
-  if (!LEVELS.includes(requirement)) throw new Error(`Unknown access requirement ${requirement}`);
+export function evaluateAccess(identity, requirement) {
+  if (requirement !== "session" && requirement !== "contributor") throw new Error(`Unknown access requirement ${requirement}`);
   if (!identity) return { allowed: false, reason: "unauthenticated" };
-  if (requirement === "session") return { allowed: true, reason: null };
-
-  if (identity.mfaEnrolled && identity.aal !== "aal2") return { allowed: false, reason: "mfa_required" };
-  if (!status || status.userId !== identity.userId) return { allowed: false, reason: "account_unavailable" };
-  if (status.accountExists && !status.accountActive) return { allowed: false, reason: "account_deleted" };
-  if (!status.accountExists || !status.profileComplete) return { allowed: false, reason: "profile_incomplete" };
-  if (requirement === "account") return { allowed: true, reason: null };
-
-  if (!status.emailVerified) return { allowed: false, reason: "email_unverified" };
-  if (!status.policiesCurrent) return { allowed: false, reason: "policies_outdated" };
-  if (requirement === "protected") return { allowed: true, reason: null };
-
-  if (!status.isAdministrator) return { allowed: false, reason: "not_administrator" };
-  if (identity.aal !== "aal2") return { allowed: false, reason: "mfa_required" };
-  if (!isRecentlyAuthenticated(identity, now)) return { allowed: false, reason: "reauthentication_required" };
+  if (requirement === "contributor" && !identity.emailVerified) return { allowed: false, reason: "email_unverified" };
   return { allowed: true, reason: null };
-}
-
-export function requireAccess(identity, status, requirement, now) {
-  const result = evaluateAccess(identity, status, requirement, now);
-  if (!result.allowed) throw new AccessDenied(result.reason);
 }
 
 // Where to send a browser that lacks the required access.
 export function accessRedirect(reason, nextPath = "/account") {
-  const next = encodeURIComponent(nextPath);
-  switch (reason) {
-    case "unauthenticated":
-    case "account_deleted":
-      return `/login?next=${next}`;
-    case "profile_incomplete":
-      return "/account/complete";
-    case "mfa_required":
-      return `/login/mfa?next=${next}`;
-    case "reauthentication_required":
-      return `/login/reauthenticate?next=${next}`;
-    default:
-      return "/account";
-  }
+  if (reason === "unauthenticated") return `/login?next=${encodeURIComponent(nextPath)}`;
+  return "/account";
 }
