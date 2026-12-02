@@ -3,6 +3,7 @@
 // include secret values.
 
 import { X509Certificate } from "node:crypto";
+import { checkServerIdentity } from "node:tls";
 import { authConfiguration, registrationPolicy, sharedAccounts } from "./config.mjs";
 
 const REQUIRED = [
@@ -17,6 +18,11 @@ const REQUIRED = [
 
 function check(name, ok, detail = "") {
   return { name, ok: Boolean(ok), detail };
+}
+
+// Diagnostic information: reported, never counted as a pass or a failure.
+function info(name, detail) {
+  return { name, ok: true, info: true, detail };
 }
 
 // Environment checks: everything the website needs before it enables accounts.
@@ -71,7 +77,7 @@ const DATABASE_SQL = `SELECT
   current_user AS login_role,
   pg_catalog.pg_has_role(current_user, 'civita_app', 'MEMBER') AS in_civita_app,
   (SELECT rolsuper FROM pg_catalog.pg_roles WHERE rolname = current_user) AS is_superuser,
-  (SELECT ssl FROM pg_catalog.pg_stat_ssl WHERE pid = pg_catalog.pg_backend_pid()) AS ssl,
+  (SELECT ssl FROM pg_catalog.pg_stat_ssl WHERE pid = pg_catalog.pg_backend_pid()) AS backend_ssl,
   pg_catalog.current_setting('server_version') AS server_version,
   pg_catalog.has_schema_privilege('infrastructure', 'USAGE') AS application_role_migration,
   pg_catalog.to_regprocedure('infrastructure.consume_rate_limits(text[],text[],integer[])') IS NOT NULL AS rate_limit_migration,
@@ -79,13 +85,59 @@ const DATABASE_SQL = `SELECT
   NOT pg_catalog.has_schema_privilege('experimental_database', 'USAGE') AS no_experimental_access,
   NOT pg_catalog.has_schema_privilege('auth', 'USAGE') AS no_auth_access`;
 
+// TLS on the website's own connection, judged from the client's socket: the
+// connection must be encrypted, its certificate chain must verify against the
+// configured CA, and the certificate must match the database hostname. Server-side
+// views such as pg_stat_ssl describe the backend session, which behind the
+// Supavisor pooler is the pooler's own connection to PostgreSQL, so they are not
+// evidence of this connection.
+export function checkClientTls({ socket, host, ssl }) {
+  const problems = [];
+  if (!ssl || typeof ssl !== "object" || !ssl.ca) problems.push("no pinned CA configured");
+  if (ssl?.rejectUnauthorized !== true) problems.push("certificate verification not required");
+  if (!socket || socket.encrypted !== true) problems.push("connection not encrypted");
+  else {
+    if (socket.authorized !== true) problems.push(`certificate chain not verified${socket.authorizationError ? ` (${socket.authorizationError.code ?? socket.authorizationError})` : ""}`);
+    const peer = typeof socket.getPeerCertificate === "function" ? socket.getPeerCertificate() : null;
+    if (!host) problems.push("no database hostname");
+    else if (!peer || !Object.keys(peer).length) problems.push("no server certificate");
+    else {
+      const identityError = checkServerIdentity(host, peer);
+      if (identityError) problems.push(`certificate does not match ${host} (${identityError.code ?? "mismatch"})`);
+    }
+  }
+  const protocol = socket?.encrypted === true && typeof socket.getProtocol === "function" ? socket.getProtocol() : null;
+  if (protocol && !/^TLSv1\.[23]$/.test(protocol)) problems.push(`protocol ${protocol}`);
+  return check(
+    "Connected over TLS with a verified certificate and hostname",
+    problems.length === 0,
+    problems.length ? problems.join("; ") : `${protocol ?? "TLS"} to ${host}, chain verified against CIVITA_DATABASE_CA_CERT`,
+  );
+}
+
+// Explains failures of the certificate-verified connection without printing the
+// connection string.
+export function describeConnectionError(error) {
+  const code = error?.code ?? error?.name ?? "error";
+  const reasons = {
+    SELF_SIGNED_CERT_IN_CHAIN: "certificate chain does not verify against CIVITA_DATABASE_CA_CERT",
+    UNABLE_TO_VERIFY_LEAF_SIGNATURE: "certificate chain does not verify against CIVITA_DATABASE_CA_CERT",
+    UNABLE_TO_GET_ISSUER_CERT_LOCALLY: "certificate chain does not verify against CIVITA_DATABASE_CA_CERT",
+    DEPTH_ZERO_SELF_SIGNED_CERT: "self-signed server certificate",
+    CERT_HAS_EXPIRED: "server certificate has expired",
+    ERR_TLS_CERT_ALTNAME_INVALID: "certificate does not match the database hostname",
+  };
+  return reasons[code] ? `${code}: ${reasons[code]}` : code;
+}
+
 // Runs only reads inside a READ ONLY transaction on the website's own connection.
-export async function checkDatabase(client) {
+// `tls` describes that connection: { socket, host, ssl } (see checkClientTls).
+export async function checkDatabase(client, tls = {}) {
   await client.query("BEGIN READ ONLY");
   try {
     const { rows: [row] } = await client.query(DATABASE_SQL);
     const results = [
-      check("Connected over TLS", row.ssl === true),
+      checkClientTls(tls),
       check("Login role is a member of civita_app", row.in_civita_app === true, `role ${row.login_role}`),
       check("Login role is not a superuser", row.is_superuser === false),
       check("Application role migration is applied", row.application_role_migration === true),
@@ -93,6 +145,10 @@ export async function checkDatabase(client) {
       check("Login role can consume rate limits", row.rate_limit_migration && row.can_rate_limit === true),
       check("Login role has no experimental_database access", row.no_experimental_access === true),
       check("Login role has no access to Supabase Auth data", row.no_auth_access === true),
+      info(
+        "PostgreSQL backend session TLS (pg_stat_ssl)",
+        `${row.backend_ssl === true ? "encrypted" : row.backend_ssl === false ? "not encrypted" : "unknown"}; behind the Supavisor pooler this is the pooler's connection to PostgreSQL, not the website's connection`,
+      ),
     ];
     return { results, serverVersion: row.server_version };
   } finally {
