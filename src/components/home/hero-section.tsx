@@ -25,16 +25,13 @@ export function HeroSection() {
           <ButtonLink href="/explore" className="max-sm:px-3">
             Explore
           </ButtonLink>
-          <ButtonLink href="/contribute" className="max-sm:px-3">
-            Contribute Data
-          </ButtonLink>
           <ButtonLink
             href={site.discussionsUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="max-sm:px-3"
           >
-            Suggest an Improvement
+            Discuss
           </ButtonLink>
         </div>
       </div>
