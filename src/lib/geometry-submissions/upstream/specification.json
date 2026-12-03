@@ -1,11 +1,12 @@
 {
-  "revision": "229424000f38d54200cdf08573879ea4982bc947",
+  "revision": "e0e21e29d8258a8ff0195d29919364a439b12f21",
   "schemaVersion": "1.0.0",
   "libraryVersion": "1.0.0",
   "figureStandardVersion": "1.0.0",
   "globalConventions": {
     "coordinate_system_type": "right_handed_cartesian",
     "default_length_unit": "mm",
+    "dimensionless_unit": "Use 1 as the explicit unit for dimensionless numerical quantities, including counts, ratios, and derived values. Angular quantities use explicit angular units.",
     "naming_convention": "lowercase_with_underscores",
     "geometry_type_identifier_pattern": "^GLOB-GEO[0-9]{4}$",
     "geometry_type_references": "Consumers reference geometry_type_id and geometry_type_version; the local geometry record independently stores parameter values and any dataset-specific metadata.",
@@ -13,5 +14,15 @@
     "versioning_policy": "Draft definitions may be corrected at their existing versions before the first release. Formally released geometry type versions are immutable. Changes affecting the scientific interpretation of released parametrizations, reference systems, or figures require new geometry type versions.",
     "reference_figures_note": "Maintain each authoritative figure and its geometry definition together. Published references must identify an immutable repository commit or release and resolve the figure paths at that same revision.",
     "figure_path_base": "Figure paths are relative to the root of civita-schema."
-  }
+  },
+  "existingGeometryNames": [
+    "prism",
+    "cube",
+    "cylinder",
+    "notched_prism",
+    "dogbone",
+    "ell_shape",
+    "notched_cylinder"
+  ],
+  "sharedStyleSha256": "e37a9da3a82c7c8c5b90fc5a074a0d56af1624015ce58494deb72859a151b205"
 }

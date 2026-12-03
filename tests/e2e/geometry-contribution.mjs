@@ -24,6 +24,8 @@ const PRODUCTION_ORIGIN = "https://civita.network"; // the geometry route's fixe
 const DATABASE = process.env.CIVITA_TEST_ADMIN_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 if (!["127.0.0.1", "localhost"].includes(new URL(DATABASE).hostname)) throw new Error("Local disposable database only");
 const fixtures = new URL("../fixtures/geometry/", import.meta.url);
+const zipFilename = "civita_geometry_stepped_prism_fixture.zip";
+const zipFile = new URL(zipFilename, fixtures);
 const db = new pg.Client({ connectionString: DATABASE });
 await db.connect();
 const log = (step) => console.log("✓", step);
@@ -43,10 +45,8 @@ page.on("pageerror", (error) => errors.push(error.message));
 
 async function serverSubmit(cookie) {
   const form = new FormData();
-  form.set("name", "prism");
   form.set("acknowledgment", "accepted");
-  form.set("geometry", new Blob([readFileSync(new URL("prism.json", fixtures))]), "prism.json");
-  form.set("figure", new Blob([readFileSync(new URL("prism.tex", fixtures))]), "prism.tex");
+  form.set("archive", new Blob([readFileSync(zipFile)]), zipFilename);
   return fetch(BASE + "/api/geometry-submissions", { method: "POST", body: form, headers: { origin: PRODUCTION_ORIGIN, ...(cookie ? { cookie } : {}) } });
 }
 const cookieHeader = async () => (await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
@@ -88,12 +88,13 @@ await page.locator("#submit-geometry:enabled").waitFor();
 assert.match(await page.locator("#geometry-acknowledgment-text").innerText(), /^By submitting this contribution, I confirm that I am authorized to share the submitted material/);
 assert.equal(await page.locator("#geometry-licensing").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/LICENSING.md");
 assert.equal(await page.locator("#geometry-guidelines").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md");
-await page.fill('input[name="name"]', "prism");
-await page.setInputFiles('input[name="geometry"]', new URL("prism.json", fixtures).pathname);
-await page.setInputFiles('input[name="figure"]', new URL("prism.tex", fixtures).pathname);
+await page.setInputFiles('input[name="archive"]', zipFile.pathname);
+await page.route("**/api/geometry-submissions?check=1", route => route.fulfill({
+  json: { validation: { warnings: [] } },
+}));
 await page.click("#check-geometry");
-await page.getByText("Your files passed the local checks.").waitFor();
-log("a verified contributor can open the dialog and prepare and check files");
+await page.getByText("Passed: ZIP structure, geometry schema and definition semantics.").waitFor();
+log("a verified contributor can open the dialog and check a ZIP");
 
 // The acknowledgment is mandatory in the interface.
 await page.click("#submit-geometry");
@@ -112,7 +113,7 @@ let posted = null;
 await page.route("**/api/geometry-submissions", async (route) => {
   if (route.request().method() !== "POST") return route.continue();
   posted = route.request().postData() ?? "";
-  await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "SUB-GEO-2026-00000000-0000-4000-8000-000000000000", name: "prism", status: "pending" }) });
+  await route.fulfill({ status: 201, json: { id: "SUB-GEO-2026-00000000-0000-4000-8000-000000000000", name: "stepped_prism_fixture", status: "pending" } });
 });
 await page.check('input[name="acknowledgment"]');
 await page.click("#submit-geometry");

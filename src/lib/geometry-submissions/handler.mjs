@@ -1,6 +1,6 @@
 import { requestLimit } from "../../../public/civita-browser/geometry-protocol.mjs";
-import { admit, configuration, storeSubmission } from "./storage.mjs";
-import { namePattern, validateSubmission, ValidationError } from "./validate.mjs";
+import { admit, configuration, ReviewPendingError, storeSubmission } from "./storage.mjs";
+import { checkPackage, namePattern, validateSubmission, ValidationError } from "./validate.mjs";
 
 const unavailable = "Geometry submission is currently unavailable. Your files have not been confirmed as received.";
 const json = (data, status = 200) => Response.json(data, {
@@ -80,7 +80,7 @@ export function makeHandler({ getConfig = configuration, authorize = async () =>
 
     try {
       if (!await allow(request, config)) {
-        return json({ error: "Too many submissions. Please try again later." }, 429);
+        return json({ error: "Too many geometry requests. Please try again later." }, 429);
       }
     } catch {
       return json({ error: unavailable }, 503);
@@ -95,12 +95,18 @@ export function makeHandler({ getConfig = configuration, authorize = async () =>
     if (!form) return json({ error: "The upload exceeds 4 MB." }, 413);
 
     try {
+      if (new URL(request.url).searchParams.get("check") === "1") {
+        return json(await checkPackage(form));
+      }
       const submission = await validateSubmission(form);
       const id = await persist(submission, config);
-      return json({ id, name: submission.name, status: "pending" }, 201);
+      return json({ id, name: submission.name, status: "pending", validation: submission.metadata.validation }, 201);
     } catch (error) {
       if (error instanceof ValidationError) {
         return json({ error: error.message, category: error.category }, 422);
+      }
+      if (error instanceof ReviewPendingError) {
+        return json({ id: error.id, status: "review_setup_pending", error: error.message }, 503);
       }
       return json({ error: unavailable }, 503);
     }

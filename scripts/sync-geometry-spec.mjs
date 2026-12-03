@@ -1,4 +1,5 @@
 import { writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 const revision = process.argv[2];
 if (!/^[a-f0-9]{40}$/.test(revision ?? "")) {
@@ -6,22 +7,20 @@ if (!/^[a-f0-9]{40}$/.test(revision ?? "")) {
 }
 
 const base = `https://raw.githubusercontent.com/civita-network/civita-schema/${revision}/`;
-async function get(path, binary = false) {
+async function get(path) {
   const response = await fetch(base + path);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
-  return binary ? Buffer.from(await response.arrayBuffer()) : response.text();
+  return response.text();
 }
 
-const [schemaText, libraryText, standardText, validator, license, figure, pdfLicense, pdf] =
+const [schemaText, libraryText, standardText, validator, license, style] =
   await Promise.all([
     get("geometry_library.schema.json"),
     get("geometry_library.json"),
     get("geometry_figure_design_standard.json"),
     get("scripts/geometry_library_validation.mjs"),
     get("LICENSE"),
-    get("figures/geometries/tikz/prism.tex"),
-    get("LICENSE-CC0"),
-    get("figures/geometries/generated/prism.pdf", true),
+    get("figures/geometries/tikz/civita_geometry_style.tex"),
   ]);
 
 const schema = JSON.parse(schemaText);
@@ -30,18 +29,11 @@ const standard = JSON.parse(standardText);
 if (!schema.$defs?.geometry || !schema.$defs?.identifier?.pattern || !library.geometries?.prism) {
   throw new Error("Review the geometry contribution adapter against this upstream revision.");
 }
-const definitions = structuredClone(schema.$defs);
-for (const [definition, field] of [["geometry", "geometry_type_id"], ["reference_system", "figure"]]) {
-  if (!definitions[definition].required.includes(field) || !definitions[definition].properties[field]) {
-    throw new Error(`Review the contribution exception for ${definition}.${field}.`);
-  }
-  definitions[definition].required = definitions[definition].required.filter(key => key !== field);
-}
 const contribution = {
   $schema: schema.$schema,
   title: "CIVITA geometry contribution",
   $ref: "#/$defs/geometry",
-  $defs: definitions,
+  $defs: schema.$defs,
 };
 const manifest = {
   revision,
@@ -49,6 +41,8 @@ const manifest = {
   libraryVersion: library.version,
   figureStandardVersion: standard.metadata.version,
   globalConventions: library.global_conventions,
+  existingGeometryNames: Object.keys(library.geometries),
+  sharedStyleSha256: createHash("sha256").update(style).digest("hex"),
 };
 const json = (data) => JSON.stringify(data, null, 2) + "\n";
 const write = (file, data) => writeFile(new URL("../" + file, import.meta.url), data);
@@ -58,8 +52,4 @@ await Promise.all([
   write(upstream + "geometry_library_validation.mjs", validator),
   write(upstream + "contribution.schema.json", json(contribution)),
   write(upstream + "specification.json", json(manifest)),
-  write("tests/fixtures/geometry/prism.json", json(library.geometries.prism)),
-  write("tests/fixtures/geometry/prism.tex", figure),
-  write("tests/fixtures/geometry/prism.pdf", pdf),
-  write("tests/fixtures/geometry/LICENSE-CC0", pdfLicense),
 ]);

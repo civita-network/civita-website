@@ -1,49 +1,23 @@
 export const requestLimit = 4_000_000;
+export const archiveLimit = 3_800_000;
+export const expandedLimit = 20_000_000;
+export const entryLimit = 128;
 
-// Mandatory contribution acknowledgment (WEB-CONTRIB). The dialog shows this text,
-// the server requires acknowledgment=accepted, and the submission record keeps it.
 export const acknowledgment = "By submitting this contribution, I confirm that I am authorized to share the submitted material and that it may be reviewed and, if accepted, published in the relevant CIVITA GitHub repository under its applicable license. I understand that submission does not guarantee acceptance.";
 export const acknowledgmentVersion = "2026-12-02";
 export const licensingPolicyUrl = "https://github.com/civita-network/civita/blob/main/LICENSING.md";
 export const contributionGuidelinesUrl = "https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md";
-export const fileLimit = 3_800_000;
-export const uploads = {
-  geometry: { label: "Geometry JSON", required: true, extensions: ["json"], limit: 128_000 },
-  figure: { label: "LaTeX/TikZ source", required: true, extensions: ["tex"], limit: 256_000 },
-  pdf: { label: "Compiled PDF", extensions: ["pdf"], limit: 2_000_000 },
-  sketch: { label: "Original sketch", extensions: ["pdf", "png", "jpg", "jpeg"], limit: 2_000_000 },
-};
 
-export function uploadExtension(file, rule) {
-  if (typeof file === "string" || !file?.name || file.size === 0) {
-    if (!rule.required && (!file || (file?.name === "" && file.size === 0))) return null;
-    throw new Error(`Select a non-empty ${rule.label} file.`);
+export function archiveName(file) {
+  if (!file?.name || !file.size) throw new Error("Select a non-empty geometry ZIP.");
+  if (file.size > archiveLimit) throw new Error("The ZIP exceeds the 3.8 MB upload limit.");
+  const match = /^civita_geometry_([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\.zip$/u.exec(file.name);
+  if (!match || match[0] !== file.name || match[1].length > 120) {
+    throw new Error("Use the skill’s civita_geometry_<geometry_name>.zip filename.");
   }
-  if (file.name.length > 200 || /[\/\\\p{Cc}\p{Cf}]/u.test(file.name)) {
-    throw new Error(`${rule.label} has an invalid filename.`);
-  }
-  const extension = file.name.split(".").at(-1)?.toLowerCase();
-  if (!file.name.includes(".") || !rule.extensions.includes(extension)) {
-    throw new Error(`${rule.label} must use ${rule.extensions.map(ext => "." + ext).join(", ")}.`);
-  }
-  if (file.size > rule.limit) throw new Error(`${rule.label} exceeds ${rule.limit.toLocaleString("en-US")} bytes.`);
-  return extension;
+  return match[1];
 }
 
-export function decodeText(bytes) {
-  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-}
-
-export function readGeometry(bytes, name) {
-  let geometry;
-  try {
-    geometry = JSON.parse(decodeText(bytes));
-  } catch {
-    throw new Error("Geometry JSON must contain valid UTF-8 JSON.");
-  }
-  if (!geometry || typeof geometry !== "object" || Array.isArray(geometry)) {
-    throw new Error("Upload a single geometry JSON object.");
-  }
-  if (geometry.name !== name) throw new Error("The JSON name must match the proposed geometry name.");
-  return geometry;
+export function hasZipSignature(bytes) {
+  return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 }
