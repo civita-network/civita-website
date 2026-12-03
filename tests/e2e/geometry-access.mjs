@@ -258,3 +258,44 @@ test("the skill dialog downloads the official ZIP and fits a phone screen", asyn
   assert.equal(download.url(), skillZip);
   assert.equal(download.suggestedFilename(), "civita-geometry-authoring-v0.2.0.zip");
 });
+
+async function expectFocusContained(page, frame, dialogSelector) {
+  const inner = page.frames().find(candidate => candidate.url().includes("/civita-browser/"));
+  const where = () => inner.evaluate(selector => {
+    const active = document.activeElement;
+    return { framed: document.hasFocus(), inside: Boolean(active?.closest(selector)), key: active?.id || active?.getAttribute("name") || active?.textContent.trim() };
+  }, dialogSelector);
+  for (const key of ["Tab", "Shift+Tab"]) {
+    const visited = [];
+    for (let step = 0; step < 30; step++) {
+      await page.keyboard.press(key);
+      const position = await where();
+      assert.equal(position.framed, true, `${key} step ${step} left the embedded Browser`);
+      assert.equal(position.inside, true, `${key} step ${step} left the dialog`);
+      visited.push(position.key);
+    }
+    assert.ok(new Set(visited).size < visited.length, `${key} wraps within the dialog`);
+  }
+  assert.equal(await frame.locator(dialogSelector).isVisible(), true);
+}
+
+test("keyboard focus stays within the Geometry Authoring Skill dialog", async t => {
+  const { page, frame } = await library(t, deny);
+  await frame.locator("#geometry-skill-open").click();
+  await frame.locator("#geometry-skill-dialog[open]").waitFor();
+  await expectFocusContained(page, frame, "#geometry-skill-dialog");
+  await page.keyboard.press("Escape");
+  await frame.locator("#geometry-skill-dialog").waitFor({ state: "hidden" });
+  assert.equal(await frame.locator(":focus").getAttribute("id"), "geometry-skill-open");
+});
+
+test("keyboard focus stays within the Suggest New Geometry dialog", async t => {
+  const { page, frame, suggest } = await library(t, allow);
+  await frame.locator("#suggest-geometry:enabled").waitFor();
+  await suggest.click();
+  await frame.getByRole("dialog", { name: "Suggest New Geometry" }).waitFor();
+  await frame.getByText("Submissions are temporarily unavailable.", { exact: false }).waitFor();
+  await expectFocusContained(page, frame, "#geometry-dialog");
+  await frame.getByRole("button", { name: "Cancel" }).click();
+  await frame.locator("#geometry-dialog").waitFor({ state: "hidden" });
+});
