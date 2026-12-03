@@ -4,7 +4,7 @@ The Geometry Library is public. The website verifies contribution access before 
 
 ## Prepare and check a candidate
 
-1. Download the [Geometry Authoring Skill v0.2.0 preview](https://github.com/civita-network/civita-skills/tree/1f0c3852570e58cc4852c40e671b43ba85d93862/skills/geometry-authoring) from the Geometry Library. Prepare one `civita_geometry_<geometry_name>.zip`. Review every entry, including `INTERACTION.md` and `inputs/`, and remove confidential or unauthorized material before uploading.
+1. Download the [Geometry Authoring Skill v0.2.0 preview](https://github.com/civita-network/civita-skills/tree/1f0c3852570e58cc4852c40e671b43ba85d93862/skills/geometry-authoring) from the Geometry Library. Its control opens a short usage guide with the download action, distinguishing the skill ZIP from the contribution ZIP; without scripting it links directly to the official ZIP. Prepare one `civita_geometry_<geometry_name>.zip`. Review every entry, including `INTERACTION.md` and `inputs/`, and remove confidential or unauthorized material before uploading.
 2. Sign in with a verified email. The dialog requires the `candidate_contributions` scope confirmed by `GET /api/contributions/access`. The website independently verifies access for each server check and submission.
 3. Select the ZIP and choose **Check ZIP**. With intake enabled, the website receives only the archive for validation. It reports ZIP and schema errors, definition semantics, and evidence warnings separately. With intake disabled, the filename, compressed size and header are checked on the device.
 4. Optionally enter contact details or comments. Before submitting, confirm the existing acknowledgment.

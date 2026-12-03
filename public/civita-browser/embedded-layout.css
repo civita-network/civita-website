@@ -121,7 +121,7 @@
 
 .button.geometry-primary:hover:not(:disabled) { background: var(--accent); }
 
-#geometry-dialog {
+:is(#geometry-dialog, #geometry-skill-dialog) {
   width: min(42rem, calc(100% - 1rem));
   max-height: calc(100dvh - 1rem);
   padding: 0;
@@ -132,8 +132,8 @@
   color: var(--ink);
 }
 
-#geometry-dialog::backdrop { background: rgb(32 40 64 / .6); }
-#geometry-form {
+:is(#geometry-dialog, #geometry-skill-dialog)::backdrop { background: rgb(32 40 64 / .6); }
+:is(#geometry-form, .geometry-dialog-layout) {
   display: grid;
   max-height: calc(100dvh - 1rem - 2px);
   grid-template-rows: minmax(0, 1fr) auto;
@@ -202,3 +202,43 @@
   font-weight: 600;
 }
 .geometry-acknowledgment input { flex: none; margin-top: .2rem; }
+
+/* Geometry Authoring Skill instructions and download. */
+#geometry-skill-dialog :is(h2, h3) { color: var(--primary); }
+#geometry-skill-dialog h3 { font-size: 1rem; }
+#geometry-skill-dialog code { overflow-wrap: anywhere; font-size: .8125rem; }
+
+.geometry-skill-zips {
+  display: grid;
+  gap: .6rem;
+  margin: 0;
+  font-size: .875rem;
+}
+
+.geometry-skill-zips > div {
+  display: grid;
+  gap: .2rem;
+  padding: .65rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+
+.geometry-skill-zips dt { font-weight: 700; color: var(--ink); }
+.geometry-skill-zips dt small { font-weight: 500; color: var(--muted); }
+.geometry-skill-zips dd { margin: 0; color: var(--muted); }
+.geometry-skill-zips dd code { display: block; }
+
+.geometry-skill-steps {
+  display: grid;
+  gap: .55rem;
+  max-width: 66ch;
+  margin: 0;
+  padding-inline-start: 1.35rem;
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+.geometry-skill-steps strong { color: var(--ink); }
+.geometry-skill-file { margin-inline-end: auto; align-self: center; color: var(--muted); font-size: .75rem; }
+#geometry-skill-dialog .geometry-controls a.button { text-decoration: none; }

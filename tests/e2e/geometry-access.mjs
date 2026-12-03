@@ -205,3 +205,56 @@ test("disabled intake permits only local ZIP checks", async t => {
   assert.equal(await frame.getByRole("button", { name: "Submit Geometry" }).isDisabled(), true);
   assert.equal(posts, 0);
 });
+
+const skillZip = "https://raw.githubusercontent.com/civita-network/civita-skills/a4847fb19e50a19cc17ef7d638d2cfe72e0af358/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.2.0.zip";
+
+test("the Geometry Authoring Skill control opens instructions before the official download", async t => {
+  const { page, frame } = await library(t, deny);
+  const downloads = [];
+  page.on("download", download => downloads.push(download));
+  const trigger = frame.locator("#geometry-skill-open");
+  assert.equal(await trigger.getAttribute("href"), skillZip);
+  assert.equal(await trigger.getAttribute("download"), "civita-geometry-authoring-v0.2.0.zip");
+  assert.equal(await trigger.getAttribute("aria-haspopup"), "dialog");
+
+  await trigger.click();
+  const skill = frame.getByRole("dialog", { name: "Geometry Authoring Skill" });
+  await skill.waitFor();
+  assert.equal(downloads.length, 0);
+  for (const text of ["civita-geometry-authoring-v0.2.0.zip", "civita_geometry_<geometry_name>.zip", "ChatGPT or Claude",
+    "sketch, technical drawing", "Standardized Geometry Library", "explicitly confirm", "INTERACTION.md", "REPORT.md",
+    "remove confidential or unauthorized information", "Suggest New Geometry"]) {
+    assert.ok((await skill.innerText()).includes(text), text);
+  }
+  const download = skill.getByRole("link", { name: "Download Skill ZIP" });
+  assert.equal(await download.getAttribute("href"), skillZip);
+  assert.equal(await download.getAttribute("download"), "civita-geometry-authoring-v0.2.0.zip");
+  assert.equal(await frame.locator("#geometry-dialog").isVisible(), false);
+
+  await page.keyboard.press("Escape");
+  await skill.waitFor({ state: "hidden" });
+  await trigger.click();
+  await skill.getByRole("button", { name: "Close", exact: true }).click();
+  await skill.waitFor({ state: "hidden" });
+  assert.equal(await frame.locator(":focus").getAttribute("id"), "geometry-skill-open");
+});
+
+test("the skill dialog downloads the official ZIP and fits a phone screen", async t => {
+  const { page, frame } = await library(t, deny);
+  await page.route(skillZip, route => route.fulfill({
+    body: Buffer.from("PK\x05\x06" + "\0".repeat(18), "binary"),
+    headers: { "Content-Type": "application/zip", "Content-Disposition": 'attachment; filename="civita-geometry-authoring-v0.2.0.zip"' },
+  }));
+  await frame.locator("#geometry-skill-open").click();
+  const skill = frame.getByRole("dialog", { name: "Geometry Authoring Skill" });
+  await skill.waitFor();
+  const box = await skill.boundingBox();
+  assert.ok(box.x >= 0 && box.x + box.width <= 390, `dialog width ${box.width}`);
+  assert.equal(await skill.locator(".geometry-form-content").evaluate(e => e.scrollWidth <= e.clientWidth), true);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    skill.getByRole("link", { name: "Download Skill ZIP" }).click(),
+  ]);
+  assert.equal(download.url(), skillZip);
+  assert.equal(download.suggestedFilename(), "civita-geometry-authoring-v0.2.0.zip");
+});
