@@ -6,6 +6,7 @@ import { LoginForm } from "@/components/account/forms";
 import { verifySession } from "@/lib/auth/authorization.mjs";
 import { safeNextPath } from "@/lib/auth/config.mjs";
 import { createSupabase, enabledConfiguration } from "@/lib/auth/server";
+import { policyBundle, policyHref } from "@/lib/policy-pages";
 
 export const metadata: Metadata = { title: "Sign in | CIVITA", robots: { index: false } };
 
@@ -25,6 +26,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </Link>
         .
       </p>
+      {policyBundle && (
+        <nav aria-label="Sign-in policies" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
+          <Link className="underline underline-offset-4" href={policyHref("terms-of-use")}>Terms of Use</Link>
+          <Link className="underline underline-offset-4" href={policyHref("privacy-policy")}>Privacy Policy</Link>
+        </nav>
+      )}
     </AccountPageShell>
   );
 }
