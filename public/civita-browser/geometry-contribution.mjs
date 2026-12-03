@@ -1,11 +1,10 @@
 import {
   acknowledgment,
+  archiveName,
   contributionGuidelinesUrl,
-  fileLimit,
+  hasZipSignature,
+  isSubmissionId,
   licensingPolicyUrl,
-  readGeometry,
-  uploadExtension,
-  uploads,
 } from "./geometry-protocol.mjs";
 
 // The embedded Geometry Library is public. Opening the contribution dialog
@@ -27,18 +26,41 @@ const check = document.querySelector("#check-geometry");
 const submit = document.querySelector("#submit-geometry");
 const cancel = document.querySelector("#cancel-geometry");
 const result = document.querySelector("#geometry-result");
-const nameInput = form.elements.namedItem("name");
-const feedback = document.querySelector("#geometry-name-feedback");
+const retry = document.querySelector("#geometry-retry");
+const archiveInput = form.elements.namedItem("archive");
 const endpoint = "/api/geometry-submissions";
 const accessEndpoint = "/api/contributions/access";
 let enabled = false;
 let access = "checking";
-let busy = false;
+let busy = "";
 let confirmed = false;
-let naming;
 let availabilityRequest;
 let accessRequest;
 let geometrySelected = false;
+const attemptKey = "civita.geometry.pendingSubmission";
+
+function savedAttempt() {
+  const id = sessionStorage.getItem(attemptKey);
+  return isSubmissionId(id) ? id : null;
+}
+
+function showAttempt(id) {
+  retry.hidden = !id;
+  retry.textContent = id
+    ? `Submission ID: ${id}. To retry after leaving this page, return in this tab and reselect the original ZIP and reenter the same details.`
+    : "";
+}
+
+function submissionId() {
+  try {
+    const id = savedAttempt() ?? `SUB-GEO-${new Date().getUTCFullYear()}-${crypto.randomUUID()}`;
+    sessionStorage.setItem(attemptKey, id);
+    showAttempt(id);
+    return id;
+  } catch {
+    throw new Error("This browser could not keep a submission ID for retries. Allow site storage and try again.");
+  }
+}
 
 document.querySelector("#geometry-acknowledgment-text").textContent = acknowledgment;
 document.querySelector("#geometry-licensing").href = licensingPolicyUrl;
@@ -70,11 +92,14 @@ function setAccess(state) {
 }
 
 function render() {
-  form.setAttribute("aria-busy", String(busy));
-  submit.disabled = busy || !enabled || confirmed || access !== "granted";
-  check.disabled = busy || confirmed;
-  cancel.disabled = busy;
-  submit.textContent = busy ? "Submitting…" : "Submit Geometry";
+  const processing = Boolean(busy);
+  form.setAttribute("aria-busy", String(processing));
+  archiveInput.disabled = processing;
+  submit.disabled = processing || !enabled || confirmed || access !== "granted";
+  check.disabled = processing || confirmed;
+  cancel.disabled = processing;
+  check.textContent = busy === "check" ? "Checking ZIP…" : "Check ZIP";
+  submit.textContent = busy === "submit" ? "Submitting…" : "Submit Geometry";
   const blocked = enabled && access !== "granted" && !confirmed;
   authPanel.hidden = !blocked;
   authMessage.textContent = blocked ? accessMessages[access] : "";
@@ -86,12 +111,6 @@ function message(text, error = false) {
   result.textContent = text;
   result.toggleAttribute("data-error", error);
   result.hidden = !text;
-}
-
-function checkName() {
-  const valid = !nameInput.value || !naming || naming.test(nameInput.value);
-  feedback.textContent = valid ? "" : "Use lowercase letters, digits and underscores, starting with a letter.";
-  nameInput.setCustomValidity(feedback.textContent);
 }
 
 async function getAccess(signal) {
@@ -167,39 +186,63 @@ async function getAvailability() {
     if (!response.ok) throw new Error();
     const state = await response.json();
     if (controller.signal.aborted) return;
-    naming = new RegExp(state.namePattern, "u");
     enabled = state.enabled === true;
-    checkName();
   } catch {
     if (controller.signal.aborted) return;
     enabled = false;
   }
-  availability.textContent = enabled ? "" : "Submissions are temporarily unavailable. You can still prepare and check your files.";
+  availability.textContent = enabled ? "" : "Submissions are temporarily unavailable. You can check the ZIP filename, size, and header on this device.";
   availability.hidden = enabled;
   render();
 }
 
-// File checks stay local and do not upload anything.
-async function checkFiles(payload) {
-  let total = 0;
-  for (const [key, rule] of Object.entries(uploads)) {
-    const file = payload.get(key);
-    if (uploadExtension(file, rule)) total += file.size;
-    else payload.delete(key);
+async function checkSelectedFile(file) {
+  archiveName(file);
+  const header = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  if (!hasZipSignature(header)) throw new Error("This file does not begin with a ZIP header.");
+}
+
+async function sendArchive(path, payload, id) {
+  const response = await fetch(path, {
+    method: "POST", body: payload, credentials: "same-origin",
+    headers: id ? { "Idempotency-Key": id } : undefined, signal: AbortSignal.timeout(65_000),
+  });
+  if (response.status === 413) throw new Error("The upload exceeds 4 MB.");
+  const data = await response.json().catch(() => ({}));
+  if (["required", "verification_required", "unavailable"].includes(data.authentication)) {
+    cancelAccessCheck();
+    setAccess(data.authentication);
+    throw new Error(data.message ?? data.error ?? "Contribution access could not be confirmed.");
   }
-  if (total > fileLimit) throw new Error("The combined files exceed 3.8 MB.");
-  if (naming && !naming.test(String(payload.get("name") ?? ""))) throw new Error("Use lowercase letters, digits and underscores, starting with a letter.");
-  readGeometry(await payload.get("geometry").arrayBuffer(), payload.get("name"));
+  return { response, data };
+}
+
+function validationSummary(validation) {
+  return [
+    "Passed: ZIP structure, geometry schema and definition semantics.",
+    ...validation.warnings.map(({ message }) => "Verification evidence: " + message),
+    "Scientific and figure design review are pending.",
+  ].join("\n");
+}
+
+function validationFailure(data, fallback) {
+  const labels = { structure: "Structure", semantics: "Semantics", acknowledgment: "Acknowledgment" };
+  const label = labels[data.category];
+  return (label ? label + ": " : "") + (data.error ?? fallback);
 }
 
 suggest.addEventListener("click", async () => {
   if (access !== "granted" || !await refreshAccess() || !geometrySelected) return;
   if (confirmed) {
     form.reset();
-    for (const button of form.querySelectorAll("[data-remove]")) button.hidden = true;
     confirmed = false;
     cancel.textContent = "Cancel";
     message("");
+  }
+  try {
+    showAttempt(savedAttempt());
+  } catch {
+    showAttempt(null);
   }
   suggest.focus();
   dialog.showModal();
@@ -211,38 +254,34 @@ recheck.addEventListener("click", async () => {
 });
 
 check.addEventListener("click", async () => {
+  if (busy || confirmed) return;
+  const file = archiveInput.files[0];
+  busy = "check";
+  render();
+  message("Checking ZIP…");
   try {
-    await checkFiles(new FormData(form));
-    message("Your files passed the local checks. Schema and scientific consistency checks run when you submit.");
+    await checkSelectedFile(file);
+    if (!enabled || access !== "granted") {
+      message("Local ZIP checks passed for the filename, size, and header. Package and geometry validation require available intake and confirmed contribution access.");
+      return;
+    }
+    const payload = new FormData();
+    payload.append("archive", file);
+    const { response, data } = await sendArchive(endpoint + "?check=1", payload);
+    if (!response.ok || !data.validation) throw new Error(validationFailure(data, "ZIP validation could not be confirmed."));
+    message(validationSummary(data.validation));
   } catch (error) {
-    message(error.message, true);
+    message(error instanceof TypeError || error.name === "TimeoutError" ? "ZIP validation could not be confirmed." : error.message, true);
+  } finally {
+    busy = "";
+    render();
   }
 });
 
-nameInput.addEventListener("input", checkName);
+archiveInput.addEventListener("change", () => message(""));
 cancel.addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => availabilityRequest?.abort());
 dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
-
-for (const button of form.querySelectorAll("[data-remove]")) {
-  const input = form.elements.namedItem(button.dataset.remove);
-  input.addEventListener("change", () => {
-    button.hidden = !input.files.length;
-    try {
-      uploadExtension(input.files[0], uploads[input.name]);
-      input.setCustomValidity("");
-    } catch (error) {
-      input.setCustomValidity(error.message);
-    }
-    input.reportValidity();
-  });
-  button.addEventListener("click", () => {
-    input.value = "";
-    input.setCustomValidity("");
-    button.hidden = true;
-    input.focus();
-  });
-}
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -252,35 +291,39 @@ form.addEventListener("submit", async event => {
     message("Confirm the contribution acknowledgment to submit.", true);
     return;
   }
-  busy = true;
+  busy = "submit";
   render();
-  message("Checking files…");
+  message("Checking ZIP…");
+  let id;
   try {
-    await checkFiles(payload);
+    await checkSelectedFile(payload.get("archive"));
+    id = submissionId();
     message("Submitting geometry…");
-    const response = await fetch(endpoint, { method: "POST", body: payload, credentials: "same-origin", signal: AbortSignal.timeout(65_000) });
-    if (response.status === 413) throw new Error("The upload exceeds 4 MB.");
-    const data = await response.json().catch(() => ({}));
-    if (response.status === 401 || response.status === 403) {
-      cancelAccessCheck();
-      setAccess(response.status === 401 ? "required" : "verification_required");
-      throw new Error("Your CIVITA session has ended. Your form has been kept.");
-    }
-    if (!response.ok || response.status !== 201 || !data.id || data.status !== "pending") {
-      const category = data.category === "semantics" ? "Geometry consistency check: " : "";
-      throw new Error(data.error ? category + data.error : "Submission could not be confirmed. Your form has been kept.");
+    const { response, data } = await sendArchive(endpoint, payload, id);
+    if (!response.ok || response.status !== 201 || data.id !== id || data.status !== "pending") {
+      if (response.status < 500 || (data.id === id && data.error)) {
+        message(validationFailure(data, "Submission could not be confirmed. Your form has been kept."), true);
+        return;
+      }
+      throw new Error("Submission could not be confirmed.");
     }
     confirmed = true;
+    try {
+      sessionStorage.removeItem(attemptKey);
+    } catch {
+      // A retained ID still resolves to this same confirmed submission.
+    }
+    showAttempt(null);
     form.reset();
-    for (const button of form.querySelectorAll("[data-remove]")) button.hidden = true;
     cancel.textContent = "Close";
-    message(`${data.id} • ${data.name} is pending scientific review. Submission does not add it to the library.`);
+    const confirmation = `${data.id} • ${data.name} is pending scientific review.`;
+    message(data.validation ? confirmation + "\n" + validationSummary(data.validation) : confirmation);
   } catch (error) {
-    message(error instanceof TypeError || error.name === "TimeoutError"
-      ? "Submission could not be confirmed. Your form has been kept."
+    message(id
+      ? `${error.message} Retry with the original ZIP and details using ${id}, or contact the maintainer with this ID.`
       : error.message, true);
   } finally {
-    busy = false;
+    busy = "";
     render();
   }
 });

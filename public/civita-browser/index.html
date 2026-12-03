@@ -1564,7 +1564,7 @@
 
   </script>
   <dialog id="geometry-dialog" aria-labelledby="geometry-dialog-title">
-    <form id="geometry-form">
+    <form id="geometry-form" method="post" enctype="multipart/form-data">
       <div class="geometry-form-content">
         <h2 id="geometry-dialog-title">Suggest New Geometry</h2>
         <p id="geometry-availability" role="status">Checking submission availability…</p>
@@ -1572,9 +1572,8 @@
           <p id="geometry-auth-message"></p>
           <p class="geometry-auth-actions"><a class="button geometry-primary" id="geometry-sign-in" href="/login?next=/account" target="_blank" rel="noopener">Sign in to CIVITA</a> <button class="button" id="geometry-auth-check" type="button">I have signed in</button></p>
         </div>
-        <p>You can prepare and check your files before submitting.</p>
-        <p>Upload one geometry JSON object and its editable LaTeX/TikZ figure using the shared CIVITA style. A compiled PDF is encouraged. You can also include an original PDF, PNG, or JPG sketch.</p>
-        <p>Use lowercase letters, digits, and underscores for the proposed name, starting with a letter. The JSON name must match. An official geometry ID and figure path are assigned during integration.</p>
+        <p>Upload the <code>civita_geometry_&lt;geometry_name&gt;.zip</code> produced by the CIVITA Geometry Authoring Skill. Review the entire ZIP, including the interaction record and original inputs, and remove confidential or unauthorized material before uploading.</p>
+        <p>Keep <code>geometry.json</code>, <code>geometry.tex</code>, <code>INTERACTION.md</code>, and <code>REPORT.md</code> at the archive root. The ZIP limit is 3.8 MB compressed and 20 MB expanded. When intake is available, Check ZIP sends only the archive for validation.</p>
         <p class="geometry-references">
           <a href="https://github.com/civita-network/civita-schema/blob/main/geometry_library.json" target="_blank" rel="noopener">Geometry Library</a>
           <a href="https://github.com/civita-network/civita-schema/blob/main/geometry_library.schema.json" target="_blank" rel="noopener">Geometry schema</a>
@@ -1582,24 +1581,20 @@
           <a href="https://github.com/civita-network/civita-schema/blob/main/figures/geometries/tikz/civita_geometry_style.tex" target="_blank" rel="noopener">Shared TikZ style</a>
         </p>
         <div class="geometry-fields">
-          <label class="geometry-field-wide">Proposed geometry name <input name="name" required maxlength="120" placeholder="hollow_cylinder" aria-describedby="geometry-name-feedback"></label>
-          <p class="geometry-field-wide" id="geometry-name-feedback" aria-live="polite"></p>
+          <label class="geometry-field-wide">Geometry contribution ZIP <input name="archive" type="file" accept=".zip,application/zip" required></label>
           <label>Your name <small>(Optional, for attribution and correspondence)</small><input name="fullName" maxlength="160" autocomplete="name"></label>
           <label>Contact email <small>(Optional, for correspondence)</small><input name="email" type="email" maxlength="254" autocomplete="email"></label>
-          <div class="geometry-file"><label>Geometry definition JSON <input name="geometry" type="file" accept=".json" required></label><button class="button" type="button" data-remove="geometry" hidden>Remove JSON</button></div>
-          <div class="geometry-file"><label>LaTeX/TikZ source <input name="figure" type="file" accept=".tex" required></label><button class="button" type="button" data-remove="figure" hidden>Remove source</button></div>
-          <div class="geometry-file"><label>Compiled geometry PDF <small>(Optional, encouraged)</small><input name="pdf" type="file" accept=".pdf"></label><button class="button" type="button" data-remove="pdf" hidden>Remove PDF</button></div>
-          <div class="geometry-file"><label>Original geometry sketch <small>(Optional)</small><input name="sketch" type="file" accept=".pdf,.png,.jpg,.jpeg"></label><button class="button" type="button" data-remove="sketch" hidden>Remove sketch</button></div>
           <label class="geometry-field-wide">Additional comments <small>(Optional)</small><textarea name="comments" maxlength="3000" rows="3"></textarea></label>
         </div>
-        <p>Your name and email are optional. They are used only to correspond about this submission and are kept in its private review record, not in the submitted files. Your CIVITA sign-in is not recorded with the submission and does not establish authorship. You are responsible for verifying the submitted content. Passing validation does not approve the geometry or add it to the library.</p>
+        <p>Your optional contact details and comments are kept in the private review issue, separate from the ZIP. The original ZIP is kept for review. Account identity and scientific attribution are handled separately. Scientific and figure review are required after the automated checks.</p>
         <label class="geometry-acknowledgment"><input type="checkbox" name="acknowledgment" value="accepted" required> <span id="geometry-acknowledgment-text"></span></label>
         <p class="geometry-references"><a id="geometry-licensing" target="_blank" rel="noopener">CIVITA Licensing Policy</a> <a id="geometry-guidelines" target="_blank" rel="noopener">Contribution Guidelines</a></p>
       </div>
       <div class="geometry-controls">
         <p id="geometry-result" role="status" aria-live="polite" hidden></p>
+        <p id="geometry-retry" hidden></p>
         <button class="button" id="cancel-geometry" type="button">Cancel</button>
-        <button class="button" id="check-geometry" type="button">Check files</button>
+        <button class="button" id="check-geometry" type="button">Check ZIP</button>
         <button class="button geometry-primary" id="submit-geometry" type="submit" disabled>Submit Geometry</button>
       </div>
     </form>

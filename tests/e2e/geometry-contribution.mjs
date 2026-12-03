@@ -12,6 +12,7 @@
 // tests with a mocked private repository. In the browser, the final POST is
 // stubbed to exercise the confirmation display.
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -24,6 +25,8 @@ const PRODUCTION_ORIGIN = "https://civita.network"; // the geometry route's fixe
 const DATABASE = process.env.CIVITA_TEST_ADMIN_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 if (!["127.0.0.1", "localhost"].includes(new URL(DATABASE).hostname)) throw new Error("Local disposable database only");
 const fixtures = new URL("../fixtures/geometry/", import.meta.url);
+const zipFilename = "civita_geometry_stepped_prism_fixture.zip";
+const zipFile = new URL(zipFilename, fixtures);
 const db = new pg.Client({ connectionString: DATABASE });
 await db.connect();
 const log = (step) => console.log("✓", step);
@@ -41,13 +44,11 @@ const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 
-async function serverSubmit(cookie) {
+async function serverSubmit(cookie, id = `SUB-GEO-2026-${randomUUID()}`) {
   const form = new FormData();
-  form.set("name", "prism");
   form.set("acknowledgment", "accepted");
-  form.set("geometry", new Blob([readFileSync(new URL("prism.json", fixtures))]), "prism.json");
-  form.set("figure", new Blob([readFileSync(new URL("prism.tex", fixtures))]), "prism.tex");
-  return fetch(BASE + "/api/geometry-submissions", { method: "POST", body: form, headers: { origin: PRODUCTION_ORIGIN, ...(cookie ? { cookie } : {}) } });
+  form.set("archive", new Blob([readFileSync(zipFile)]), zipFilename);
+  return fetch(BASE + "/api/geometry-submissions", { method: "POST", body: form, headers: { origin: PRODUCTION_ORIGIN, "Idempotency-Key": id, ...(cookie ? { cookie } : {}) } });
 }
 const cookieHeader = async () => (await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
 
@@ -88,12 +89,13 @@ await page.locator("#submit-geometry:enabled").waitFor();
 assert.match(await page.locator("#geometry-acknowledgment-text").innerText(), /^By submitting this contribution, I confirm that I am authorized to share the submitted material/);
 assert.equal(await page.locator("#geometry-licensing").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/LICENSING.md");
 assert.equal(await page.locator("#geometry-guidelines").getAttribute("href"), "https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md");
-await page.fill('input[name="name"]', "prism");
-await page.setInputFiles('input[name="geometry"]', new URL("prism.json", fixtures).pathname);
-await page.setInputFiles('input[name="figure"]', new URL("prism.tex", fixtures).pathname);
+await page.setInputFiles('input[name="archive"]', zipFile.pathname);
+await page.route("**/api/geometry-submissions?check=1", route => route.fulfill({
+  json: { validation: { warnings: [] } },
+}));
 await page.click("#check-geometry");
-await page.getByText("Your files passed the local checks.").waitFor();
-log("a verified contributor can open the dialog and prepare and check files");
+await page.getByText("Passed: ZIP structure, geometry schema and definition semantics.").waitFor();
+log("a verified contributor can open the dialog and check a ZIP");
 
 // The acknowledgment is mandatory in the interface.
 await page.click("#submit-geometry");
@@ -102,9 +104,13 @@ log("the contribution acknowledgment must be confirmed before submitting");
 
 // With a verified session the server passes authentication and reaches the
 // submission rate limiter (placeholder Upstash, so 503), proving the order.
-const authenticated = await serverSubmit(await cookieHeader());
+const attemptId = `SUB-GEO-2026-${randomUUID()}`;
+const authenticated = await serverSubmit(await cookieHeader(), attemptId);
 assert.equal(authenticated.status, 503);
-assert.match((await authenticated.json()).error, /currently unavailable/);
+const failed = await authenticated.json();
+assert.equal(failed.id, attemptId);
+assert.equal(failed.status, "submission_unconfirmed");
+assert.match(failed.error, /Retry with the original ZIP and details/);
 log("a verified shared-account session passes authentication and proceeds to the existing submission checks");
 
 // Browser confirmation display, with the final storage request stubbed.
@@ -112,7 +118,7 @@ let posted = null;
 await page.route("**/api/geometry-submissions", async (route) => {
   if (route.request().method() !== "POST") return route.continue();
   posted = route.request().postData() ?? "";
-  await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "SUB-GEO-2026-00000000-0000-4000-8000-000000000000", name: "prism", status: "pending" }) });
+  await route.fulfill({ status: 201, json: { id: route.request().headers()["idempotency-key"], name: "stepped_prism_fixture", status: "pending" } });
 });
 await page.check('input[name="acknowledgment"]');
 await page.click("#submit-geometry");
