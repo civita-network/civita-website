@@ -6,6 +6,7 @@ import {
   isSubmissionId,
   licensingPolicyUrl,
 } from "./geometry-protocol.mjs";
+import { containFocus } from "./dialog-focus.mjs";
 
 // The embedded Geometry Library is public. Opening the contribution dialog
 // requires verified contribution access, and submission availability is separate.
@@ -279,6 +280,7 @@ check.addEventListener("click", async () => {
 });
 
 archiveInput.addEventListener("change", () => message(""));
+containFocus(dialog);
 cancel.addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => availabilityRequest?.abort());
 dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
