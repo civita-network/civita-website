@@ -8,6 +8,10 @@ export const acknowledgmentVersion = "2026-12-02";
 export const licensingPolicyUrl = "https://github.com/civita-network/civita/blob/main/LICENSING.md";
 export const contributionGuidelinesUrl = "https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md";
 
+export function isSubmissionId(value) {
+  return typeof value === "string" && value.length === 49 && /^SUB-GEO-[1-9][0-9]{3}-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u.test(value);
+}
+
 export function archiveName(file) {
   if (!file?.name || !file.size) throw new Error("Select a non-empty geometry ZIP.");
   if (file.size > archiveLimit) throw new Error("The ZIP exceeds the 3.8 MB upload limit.");

@@ -13,7 +13,7 @@ The Geometry Library is public. The website verifies contribution access before 
 
    The dialog links to the [CIVITA Licensing Policy](https://github.com/civita-network/civita/blob/main/LICENSING.md) and the [Contribution Guidelines](https://github.com/civita-network/civita/blob/main/CONTRIBUTING.md).
 
-5. **Submit Geometry** repeats validation on the server. Successful intake returns the candidate ID and pending scientific review status after the ZIP and private review issue have been confirmed.
+5. **Submit Geometry** validates a new candidate on the server. Successful intake returns the candidate ID and pending scientific review status after the ZIP and private review issue have been confirmed.
 
 ## Validation and evidence
 
@@ -29,7 +29,9 @@ Optional contact details and comments are recorded only in the private review is
 
 The private issue links to the ZIP and technical metadata. Reviewers inspect the submitted evidence, assess scientific and figure consistency, confirm contribution rights, and request revisions as needed. Approved material enters the authoritative library through the existing GitHub review process and receives its definitive scientific identifiers there. Website intake writes only to the private review repository.
 
-If the ZIP is saved and the issue cannot be confirmed, the response provides the stored identifier and asks the contributor to contact the maintainer before uploading again. The maintainer checks for an existing issue with that ID before creating a missing issue. [Operations and acceptance checks](geometry-submissions.md)
+Before sending the first submission request, the browser creates a random submission ID. It keeps only that ID in the current tab’s session storage until a receipt is confirmed. After an interruption, retry in the same tab. After a refresh or navigation, reselect the original ZIP, reenter the same optional details, and confirm the acknowledgment again. An exact retry returns or completes the original submission. Reusing an ID with a different ZIP or different details returns a conflict.
+
+If the result remains unconfirmed or the original tab is no longer available, send the maintainer the displayed submission ID before starting another attempt. The browser does not retain the ZIP or the optional details in session storage. [Operations and acceptance checks](geometry-submissions.md#retry-and-reconciliation)
 
 ## Activation and verification
 

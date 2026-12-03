@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
@@ -14,7 +14,7 @@ const root = new URL("./fixtures/geometry/", import.meta.url);
 const archive = readFileSync(new URL(filename, root));
 const { files } = await inspectArchive(archive);
 const definition = JSON.parse(files.get("geometry.json"));
-const config = { origin: "https://civita.network", githubToken: "synthetic" };
+const config = { origin: "https://civita.network", githubToken: "synthetic", rateSecret: "test-only-geometry-secret-at-least-32-chars" };
 
 // Build byte-level test variations without relying on a platform ZIP command.
 function zip(entries) {
@@ -63,9 +63,11 @@ function formFor(bytes = archive, name = filename) {
   return form;
 }
 
+const newId = () => "SUB-GEO-2026-" + randomUUID();
+
 function request(form, headers = {}, check = false) {
   return new Request(config.origin + "/api/geometry-submissions" + (check ? "?check=1" : ""), {
-    method: "POST", headers: { origin: config.origin, ...headers }, body: form,
+    method: "POST", headers: { origin: config.origin, ...(!check && { "Idempotency-Key": newId() }), ...headers }, body: form,
   });
 }
 
@@ -77,11 +79,13 @@ function withGeometry(mutator) {
   return zip([...changed]);
 }
 
-function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = false, collide = false, failIssues = false, loseIssueResponse = false } = {}) {
+function mockGitHub(faults = {}) {
+  const { isPrivate = true, tokenWorks = true, collide = false } = faults;
   let head = "base";
   let sequence = 0;
   let conflicts = 0;
   let writes = 0;
+  let failedCheck = false;
   let initialReads = 0;
   const barrier = Promise.withResolvers();
   const blobs = new Map();
@@ -103,12 +107,15 @@ function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = 
       const relative = url.split("/civita-geometry-contributions")[1];
       const body = options.body && JSON.parse(options.body);
       if (!tokenWorks) return respond({}, 401);
-      if (relative.startsWith("/issues?") && options.method === "GET") return respond(issues);
+      if (relative.startsWith("/issues?") && options.method === "GET") {
+        return faults.failIssueLookup ? respond({}, 502) : respond(issues);
+      }
       if (relative === "/issues" && options.method === "POST") {
-        if (failIssues) return respond({}, 502);
-        issues.push(body);
-        if (loseIssueResponse) throw new Error("Connection lost after creating issue");
-        return respond({ number: issues.length }, 201);
+        if (faults.failIssues) return respond({}, faults.failIssues);
+        const issue = { ...body, number: issues.length + 1 };
+        issues.push(issue);
+        if (faults.loseIssueResponse) throw new Error("Connection lost after creating issue");
+        return respond(issue, 201);
       }
       if (relative === "") return respond({
         full_name: "civita-network/civita-geometry-contributions",
@@ -124,9 +131,14 @@ function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = 
         return respond({ object: { sha: observed } });
       }
       if (relative.startsWith("/contents/")) {
-        const path = relative.slice(10).split("?")[0];
-        const content = blobs.get(current().get(path));
-        return content ? respond({ encoding: "base64", content: content.toString("base64") }) : respond({}, 404);
+        if (faults.failConfirmation && failedCheck) return respond({}, 502);
+        const [path, query] = relative.slice(10).split("?");
+        const snapshot = trees.get(commits.get(new URLSearchParams(query).get("ref"))?.tree.sha);
+        assert.ok(snapshot, "lookup is pinned to a real Git commit");
+        const content = blobs.get(snapshot.get(path));
+        if (content) return respond({ encoding: "base64", content: content.toString("base64") });
+        if ([...snapshot.keys()].some(name => name.startsWith(path + "/"))) return respond([]);
+        return respond({}, 404);
       }
       if (!body) return respond(commits.get(relative.split("/").at(-1)));
       writes++;
@@ -154,7 +166,10 @@ function mockGitHub({ isPrivate = true, tokenWorks = true, loseUpdateResponse = 
         return respond({}, 422);
       }
       head = body.sha;
-      if (loseUpdateResponse) throw new Error("Connection lost after update");
+      if (faults.loseUpdateResponse) {
+        failedCheck = true;
+        throw new Error("Connection lost after update");
+      }
       return respond({ object: { sha: head } });
     },
   };
@@ -185,7 +200,11 @@ test("stores the v0.2.0 fixture ZIP byte-for-byte with validation metadata and o
   assert.deepEqual(validation.warnings, []);
   const stored = mock.files();
   const acceptPath = "pending/" + id + "/";
-  assert.equal(stored.size, 2);
+  assert.equal(stored.size, 3);
+  const reviewState = JSON.parse(stored.get("review-state/" + id + ".json"));
+  assert.match(reviewState.requestDigest, /^[a-f0-9]{64}$/u);
+  assert.equal(reviewState.number, 1);
+  assert.equal(reviewState.phase, "complete");
   assert.deepEqual(stored.get(acceptPath + filename), archive);
   const metadata = stored.get(acceptPath + "submission.json").toString();
   const record = JSON.parse(metadata);
@@ -265,7 +284,7 @@ test("rejects malformed, unsupported, or unsafe archives before any storage", as
       const response = await handler(mock)(request(formFor(bytes)));
       assert.equal(response.status, 422);
       assert.equal((await response.json()).category, "structure");
-      assert.deepEqual(mock.urls, []);
+      assert.equal(mock.writes(), 0);
     });
   }
 });
@@ -294,7 +313,7 @@ test("rejects invalid or incompatible definitions by schema and semantic categor
       const response = await handler(mock)(request(formFor(bytes, name)));
       assert.equal(response.status, 422);
       assert.equal((await response.json()).category, category);
-      assert.deepEqual(mock.urls, []);
+      assert.equal(mock.writes(), 0);
     });
   }
 });
@@ -335,7 +354,7 @@ test("authorization precedes reading the body and consuming rate limits for chec
       assert.equal((await response.json()).authentication, { 401: "required", 403: "verification_required", 503: "unavailable" }[status]);
       assert.equal(req.bodyUsed, false);
       assert.equal(rate.mock.callCount(), 0);
-      assert.deepEqual(mock.urls, []);
+      assert.equal(mock.writes(), 0);
     }
   }
 });
@@ -352,7 +371,7 @@ test("real authorization guards reject missing, unverified, and revoked sessions
   for (const [supabase, status] of cases) {
     const mock = mockGitHub();
     assert.equal((await handler(mock, { authorize: () => authorizeContributor(supabase) })(request(formFor()))).status, status);
-    assert.deepEqual(mock.urls, []);
+    assert.equal(mock.writes(), 0);
   }
 });
 
@@ -406,39 +425,163 @@ test("fails closed for wrong origin, unavailable rate limiters and public reposi
   }
 });
 
-test("concurrent submissions retain both packages and separate review records", async () => {
-  const mock = mockGitHub({ collide: true });
+function assertStored(mock, id, reviewCount = 1) {
+  const stored = mock.files();
+  const path = "pending/" + id + "/";
+  assert.equal([...stored.keys()].filter(name => name.startsWith(path)).length, 2);
+  const zip = stored.get(path + filename);
+  assert.deepEqual(zip, archive);
+  assert.equal(JSON.parse(stored.get(path + "submission.json")).archive.sha256, createHash("sha256").update(zip).digest("hex"));
+  assert.equal(mock.issues.filter(issue => issue.title.includes(id)).length, reviewCount);
+}
+
+function retryable(mock) {
+  const id = newId();
   const submit = handler(mock);
-  const responses = await Promise.all([submit(request(formFor())), submit(request(formFor()))]);
+  return { id, send: (form = formFor()) => submit(request(form, { "Idempotency-Key": id })) };
+}
+
+test("requires a canonical v4 submission ID for uploads, before reading the body or contacting storage", async () => {
+  const mock = mockGitHub();
+  for (const key of ["", "SUB-GEO-2026-1234", "SUB-GEO-2026-00000000-0000-1000-8000-000000000000"]) {
+    const req = request(formFor(), { "Idempotency-Key": key });
+    assert.equal((await handler(mock)(req)).status, 400);
+    assert.equal(req.bodyUsed, false);
+  }
+  assert.equal(mock.urls.length, 0);
+});
+
+test("concurrent submissions with distinct identifiers retain both packages and issues", async () => {
+  const mock = mockGitHub({ collide: true });
+  const first = retryable(mock);
+  const second = retryable(mock);
+  const responses = await Promise.all([first.send(), second.send()]);
   assert.deepEqual(responses.map(response => response.status), [201, 201]);
-  const records = await Promise.all(responses.map(response => response.json()));
-  assert.notEqual(records[0].id, records[1].id);
-  assert.equal(mock.files().size, 4);
-  assert.equal(mock.issues.length, 2);
+  assert.equal(mock.files().size, 6);
+  assertStored(mock, first.id);
+  assertStored(mock, second.id);
   assert.ok(mock.conflicts() > 0);
 });
 
-test("a lost response after a successful commit and issue creation does not duplicate the issue", async () => {
-  const mock = mockGitHub({ loseUpdateResponse: true, loseIssueResponse: true });
-  const response = await handler(mock)(request(formFor()));
-  assert.equal(response.status, 201, await response.clone().text());
-  const { id } = await response.json();
-  assert.deepEqual(mock.files().get("pending/" + id + "/" + filename), archive);
-  assert.equal(mock.issues.length, 1);
+test("exact retry after success returns the original metadata without writing again", async () => {
+  const mock = mockGitHub();
+  const { id, send } = retryable(mock);
+  const initial = await send();
+  assert.equal(initial.status, 201);
+  const receipt = await initial.json();
+  const manifest = mock.files().get("pending/" + id + "/submission.json");
+  const writes = mock.writes();
+  const retried = await send();
+  assert.equal(retried.status, 201);
+  assert.deepEqual(await retried.json(), receipt);
+  assert.deepEqual(mock.files().get("pending/" + id + "/submission.json"), manifest);
+  assert.equal(mock.writes(), writes);
+  assert.equal(mock.files().size, 3);
+  assertStored(mock, id);
 });
 
-test("a stored ZIP without a confirmed review issue returns a recoverable status and its identifier", async () => {
-  const mock = mockGitHub({ failIssues: true });
-  const response = await handler(mock, {
-    persist: (submission, settings) => storeSubmission(submission, settings, mock.fetch, () => {}),
-  })(request(formFor()));
+test("concurrent requests with the same ID write one package and issue", async () => {
+  const mock = mockGitHub({ collide: true });
+  const { id, send } = retryable(mock);
+  const results = await Promise.all([send(), send()]);
+  for (const result of results) {
+    assert.ok([201, 503].includes(result.status), await result.clone().text());
+    assert.equal((await result.json()).id, id);
+  }
+  assert.equal((await send()).status, 201);
+  assert.equal(mock.files().size, 3);
+  assert.equal(mock.issues.length, 1);
+  assertStored(mock, id);
+});
+
+test("the same submission ID conflicts with changed ZIP bytes or contact details and comments", async () => {
+  const mock = mockGitHub();
+  const { id, send } = retryable(mock);
+  assert.equal((await send()).status, 201);
+  const updatedZip = zip([...new Map(files).set("REPORT.md", "A different report.")]);
+  const writes = mock.writes();
+  const changedName = formFor();
+  changedName.set("fullName", "Different Contact");
+  const changedEmail = formFor();
+  changedEmail.set("email", "another@example.test");
+  const changedComments = formFor();
+  changedComments.set("comments", "Different comment");
+  for (const form of [formFor(updatedZip), changedName, changedEmail, changedComments]) {
+    const response = await send(form);
+    assert.equal(response.status, 409);
+    assert.deepEqual(await response.json(), {
+      id, status: "submission_conflict", error: "This submission ID is already associated with a different ZIP or submission details.",
+    });
+  }
+  assert.equal(mock.writes(), writes);
+  assertStored(mock, id);
+});
+
+test("lost reference and issue responses reconcile to one package and issue", async () => {
+  const mock = mockGitHub({ loseUpdateResponse: true, loseIssueResponse: true });
+  const { id, send } = retryable(mock);
+  assert.equal((await send()).status, 201);
+  assert.equal((await send()).status, 201);
+  assert.equal(mock.files().size, 3);
+  assertStored(mock, id);
+});
+
+test("lost write response and failed confirmation preserve the package and ID for retry", async () => {
+  const faults = { loseUpdateResponse: true, failConfirmation: true };
+  const mock = mockGitHub(faults);
+  const { id, send } = retryable(mock);
+  const response = await send();
   assert.equal(response.status, 503);
-  const { id, status, error } = await response.json();
-  assert.equal(status, "review_setup_pending");
-  assert.match(error, /Contact the maintainer/);
-  assert.deepEqual(mock.files().get("pending/" + id + "/" + filename), archive);
-  assert.equal(mock.issues.length, 0);
+  assert.equal((await response.json()).id, id);
+  assertStored(mock, id, 0);
+  faults.failConfirmation = false;
+  faults.loseUpdateResponse = false;
+  assert.equal((await send()).status, 201);
+  assert.equal(mock.files().size, 3);
+  assertStored(mock, id);
+});
+
+test("a definite issue rejection leaves the original package and permits a safe retry", async () => {
+  const faults = { failIssues: 422 };
+  const mock = mockGitHub(faults);
+  const { id, send } = retryable(mock);
+  const response = await send();
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.id, id);
+  assert.equal(body.status, "review_setup_pending");
+  assert.match(body.error, /contact the maintainer/u);
+  assertStored(mock, id, 0);
+  faults.failIssues = false;
+  assert.equal((await send()).status, 201);
+  assertStored(mock, id);
+});
+
+test("a lost successful issue response with failed lookup is recovered without another POST", async () => {
+  const faults = { loseIssueResponse: true, failIssueLookup: true };
+  const mock = mockGitHub(faults);
+  const { id, send } = retryable(mock);
+  const response = await send();
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).id, id);
+  assertStored(mock, id);
+  faults.failIssueLookup = false;
+  assert.equal((await send()).status, 201);
   assert.equal(mock.urls.filter(url => url.endsWith("/issues")).length, 1);
+  assertStored(mock, id);
+});
+
+test("ambiguous issue failure is never repeated automatically when the issue is unconfirmed", async () => {
+  const faults = { failIssues: 502 };
+  const mock = mockGitHub(faults);
+  const { id, send } = retryable(mock);
+  assert.equal((await send()).status, 503);
+  faults.failIssues = false;
+  const response = await send();
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).id, id);
+  assert.equal(mock.urls.filter(url => url.endsWith("/issues")).length, 1);
+  assertStored(mock, id, 0);
 });
 
 test("the Stage B flag prevents availability, checking and intake even with other dependencies configured", async t => {

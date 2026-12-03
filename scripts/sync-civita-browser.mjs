@@ -74,6 +74,7 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-dialog" aria
       </div>
       <div class="geometry-controls">
         <p id="geometry-result" role="status" aria-live="polite" hidden></p>
+        <p id="geometry-retry" hidden></p>
         <button class="button" id="cancel-geometry" type="button">Cancel</button>
         <button class="button" id="check-geometry" type="button">Check ZIP</button>
         <button class="button geometry-primary" id="submit-geometry" type="submit" disabled>Submit Geometry</button>

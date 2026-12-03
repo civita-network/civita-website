@@ -3,6 +3,7 @@ import {
   archiveName,
   contributionGuidelinesUrl,
   hasZipSignature,
+  isSubmissionId,
   licensingPolicyUrl,
 } from "./geometry-protocol.mjs";
 
@@ -25,6 +26,7 @@ const check = document.querySelector("#check-geometry");
 const submit = document.querySelector("#submit-geometry");
 const cancel = document.querySelector("#cancel-geometry");
 const result = document.querySelector("#geometry-result");
+const retry = document.querySelector("#geometry-retry");
 const archiveInput = form.elements.namedItem("archive");
 const endpoint = "/api/geometry-submissions";
 const accessEndpoint = "/api/contributions/access";
@@ -35,6 +37,30 @@ let confirmed = false;
 let availabilityRequest;
 let accessRequest;
 let geometrySelected = false;
+const attemptKey = "civita.geometry.pendingSubmission";
+
+function savedAttempt() {
+  const id = sessionStorage.getItem(attemptKey);
+  return isSubmissionId(id) ? id : null;
+}
+
+function showAttempt(id) {
+  retry.hidden = !id;
+  retry.textContent = id
+    ? `Submission ID: ${id}. To retry after leaving this page, return in this tab and reselect the original ZIP and reenter the same details.`
+    : "";
+}
+
+function submissionId() {
+  try {
+    const id = savedAttempt() ?? `SUB-GEO-${new Date().getUTCFullYear()}-${crypto.randomUUID()}`;
+    sessionStorage.setItem(attemptKey, id);
+    showAttempt(id);
+    return id;
+  } catch {
+    throw new Error("This browser could not keep a submission ID for retries. Allow site storage and try again.");
+  }
+}
 
 document.querySelector("#geometry-acknowledgment-text").textContent = acknowledgment;
 document.querySelector("#geometry-licensing").href = licensingPolicyUrl;
@@ -176,9 +202,10 @@ async function checkSelectedFile(file) {
   if (!hasZipSignature(header)) throw new Error("This file does not begin with a ZIP header.");
 }
 
-async function sendArchive(path, payload) {
+async function sendArchive(path, payload, id) {
   const response = await fetch(path, {
-    method: "POST", body: payload, credentials: "same-origin", signal: AbortSignal.timeout(65_000),
+    method: "POST", body: payload, credentials: "same-origin",
+    headers: id ? { "Idempotency-Key": id } : undefined, signal: AbortSignal.timeout(65_000),
   });
   if (response.status === 413) throw new Error("The upload exceeds 4 MB.");
   const data = await response.json().catch(() => ({}));
@@ -211,6 +238,11 @@ suggest.addEventListener("click", async () => {
     confirmed = false;
     cancel.textContent = "Cancel";
     message("");
+  }
+  try {
+    showAttempt(savedAttempt());
+  } catch {
+    showAttempt(null);
   }
   suggest.focus();
   dialog.showModal();
@@ -262,27 +294,33 @@ form.addEventListener("submit", async event => {
   busy = "submit";
   render();
   message("Checking ZIP…");
+  let id;
   try {
     await checkSelectedFile(payload.get("archive"));
+    id = submissionId();
     message("Submitting geometry…");
-    const { response, data } = await sendArchive(endpoint, payload);
-    if (data.status === "review_setup_pending" && data.id) {
-      confirmed = true;
-      cancel.textContent = "Close";
-      message(data.error, true);
-      return;
-    }
-    if (!response.ok || response.status !== 201 || !data.id || data.status !== "pending") {
-      throw new Error(validationFailure(data, "Submission could not be confirmed. Your form has been kept."));
+    const { response, data } = await sendArchive(endpoint, payload, id);
+    if (!response.ok || response.status !== 201 || data.id !== id || data.status !== "pending") {
+      if (response.status < 500 || (data.id === id && data.error)) {
+        message(validationFailure(data, "Submission could not be confirmed. Your form has been kept."), true);
+        return;
+      }
+      throw new Error("Submission could not be confirmed.");
     }
     confirmed = true;
+    try {
+      sessionStorage.removeItem(attemptKey);
+    } catch {
+      // A retained ID still resolves to this same confirmed submission.
+    }
+    showAttempt(null);
     form.reset();
     cancel.textContent = "Close";
     const confirmation = `${data.id} • ${data.name} is pending scientific review.`;
     message(data.validation ? confirmation + "\n" + validationSummary(data.validation) : confirmation);
   } catch (error) {
-    message(error instanceof TypeError || error.name === "TimeoutError"
-      ? "Submission could not be confirmed. Your form has been kept."
+    message(id
+      ? `${error.message} Retry with the original ZIP and details using ${id}, or contact the maintainer with this ID.`
       : error.message, true);
   } finally {
     busy = "";

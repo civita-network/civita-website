@@ -21,6 +21,22 @@ When updating the approved scientific revision, run `node scripts/sync-geometry-
 
 Use a regular, single-volume ZIP with stored or deflated entries. The intake checks local and directory headers, paths, overlapping entries, declared and actual lengths, CRC-32, and supported file formats. Links, devices, encryption, nested archives and unexpected root entries are rejected. The server reads entries within bounds in memory, keeps the original ZIP, and does not extract to the filesystem. Reviewers should handle the archive as untrusted material in their review environment.
 
+## Retry and reconciliation
+
+The browser sends an `Idempotency-Key` with a version 4 UUID in the existing `SUB-GEO-<year>-<uuid>` format. The website keeps original packages and scientific manifests under `pending/<id>/`. A separate operational record, `review-state/<id>.json`, contains the review phase and a keyed fingerprint of the input ZIP filename and SHA-256, acknowledged terms, and normalized optional details. The record contains no raw contact data, comments or account identifiers. The original scientific validation and acknowledgment stay in the manifest on retry.
+
+The ZIP, manifest and initial operational record are committed together. The intake reads the repository at the exact parent commit of each proposed write and updates `main` without force. Concurrent requests recheck the winning commit. An exact match can resume review setup or return the original receipt. A changed ZIP or changed details return HTTP 409. An unconfirmed write returns HTTP 503 with the same ID. A subsequent request with that ID can locate the package even if both the original write response and confirmation lookup were lost.
+
+The review phases are:
+
+- `ready` allows one requester to claim the issue creation step with a non-forced Git update.
+- `creating` records a durable claim by one requester. Only its owner sends the issue creation request. A definitive GitHub rejection releases the claim for a retry. A timeout, disconnection or ambiguous server response leaves the claim in place. Retrying checks open and closed issues for the expected title, within a bounded listing window, without sending a second creation request.
+- `complete` holds the confirmed issue number. An exact retry returns the existing receipt regardless of whether the issue has subsequently been closed.
+
+GitHub issue creation and Git updates are separate operations. If an interrupted attempt leaves `creating` and a retry still cannot find the issue, the maintainer uses the ID to locate the package and review state. Check the full private issue history and available request evidence. Record the existing issue as `complete` if found. Restore `ready` only after confirming the original request finished without creating an issue. An empty or failed listing alone is insufficient. Preserve the fingerprint and original contribution files during reconciliation.
+
+Keep `GEOMETRY_RATE_LIMIT_SECRET` stable while retries may be needed because it also keys the input fingerprint. Schedule an authorized rotation after unresolved attempts have been reconciled. A retry after the terms change or the key rotates can require maintainer reconciliation. Keep the original manifest and its review state available to preserve retry behavior.
+
 ## Enable intake after separate approval
 
 1. Complete the outstanding Stage A checks and obtain the required approvals for activation. Keep public registration and production authentication settings at their approved values.
@@ -33,7 +49,7 @@ Use a regular, single-volume ZIP with stored or deflated entries. The intake che
    | `GEOMETRY_GITHUB_TOKEN` | Private review repository scope |
    | `GEOMETRY_RATE_LIMIT_URL` | Upstash HTTPS REST endpoint |
    | `GEOMETRY_RATE_LIMIT_TOKEN` | Upstash REST write token |
-   | `GEOMETRY_RATE_LIMIT_SECRET` | At least 32 characters for pseudonymized client keys |
+   | `GEOMETRY_RATE_LIMIT_SECRET` | At least 32 characters for pseudonymized client keys and submission fingerprints |
    | `GEOMETRY_SUBMISSIONS_ENABLED` | `0` until authorized activation |
 
 ## Proposed end-to-end acceptance checks
@@ -41,4 +57,4 @@ Use a regular, single-volume ZIP with stored or deflated entries. The intake che
 1. On an isolated local website, verify signed-out browsing and the disabled **Suggest New Geometry** button. With authorized access and intake disabled, verify the dialog permits local checks, submits zero requests containing the ZIP, and keeps **Submit Geometry** disabled.
 2. On disposable infrastructure with intake enabled, run the v0.2.0 fixture through **Check ZIP**, then confirm the acknowledgment and submit. Verify an incomplete-evidence case shows warnings, and a malformed, unsafe or scientifically invalid candidate produces an error before storage.
 3. Only after separate production approval, repeat with a designated account, the [synthetic fixture](../tests/fixtures/geometry/README.md), and synthetic contact details. Confirm a `SUB-GEO` identifier, an original ZIP with matching SHA-256, the manifest and one issue in the private review repository. Verify contact details and comments appear only in the issue and authoritative branches are unchanged.
-4. Exercise an expired or unverified session and limiter failure in the isolated environment. Simulate a lost GitHub response after a write and confirm one review issue. If issue creation fails after storage, verify the stored ID is returned for maintainer reconciliation. Use that ID to locate the package and check for an existing issue before creating the review issue manually.
+4. Exercise an expired or unverified session and limiter failure in the isolated environment. Simulate lost GitHub write and lookup responses, then retry the same ID and confirm one package and one review issue. Verify that concurrent retries converge, changed ZIPs or details return a conflict, and issue setup failures preserve the ID for reconciliation.

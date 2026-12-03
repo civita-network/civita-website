@@ -176,6 +176,7 @@
   color: inherit;
 }
 
+#geometry-retry { flex: 1 0 100%; overflow-wrap: anywhere; font-size: .875rem; }
 #geometry-result[data-error] { color: var(--error); }
 
 /* Sign-in notice and mandatory acknowledgment for geometry submission. */

@@ -68,7 +68,7 @@ test("a confirmed contributor can check a ZIP and acknowledge it before submitti
     posts.push(request.postData());
     return new URL(request.url()).searchParams.has("check")
       ? route.fulfill({ json: { validation } })
-      : route.fulfill({ status: 201, json: { id: "SUB-GEO-2026-00000000-0000-4000-8000-000000000000", name: "stepped_prism_fixture", status: "pending", validation } });
+      : route.fulfill({ status: 201, json: { id: request.headers()["idempotency-key"], name: "stepped_prism_fixture", status: "pending", validation } });
   });
   await suggest.click();
   await frame.getByRole("dialog", { name: "Suggest New Geometry" }).waitFor();
@@ -89,6 +89,58 @@ test("a confirmed contributor can check a ZIP and acknowledge it before submitti
   await frame.getByText("is pending scientific review", { exact: false }).waitFor();
   assert.equal(posts.length, 2);
   assert.match(posts[1], /name="acknowledgment"\r\n\r\naccepted/);
+});
+
+test("an ambiguous submission keeps its ID through refresh, navigation and retry", async t => {
+  const { page, frame, suggest } = await library(t, allow);
+  const uploadIds = [];
+  await page.route("**/api/geometry-submissions", route => {
+    const request = route.request();
+    if (request.method() === "GET") return route.fulfill({ json: { enabled: true } });
+    const id = request.headers()["idempotency-key"];
+    uploadIds.push(id);
+    if (uploadIds.length === 1) return route.fulfill({ status: 503, body: "Service unavailable" });
+    if (uploadIds.length === 2) return route.abort("connectionreset");
+    return route.fulfill({ status: 201, json: { id, name: "stepped_prism_fixture", status: "pending" } });
+  });
+
+  async function prepare() {
+    await suggest.click();
+    await frame.locator("#submit-geometry:enabled").waitFor();
+    await frame.locator('input[name="archive"]').setInputFiles(zipPath);
+    await frame.locator('input[name="email"]').fill("private@example.test");
+    await frame.locator('input[name="acknowledgment"]').check();
+  }
+  async function submit() {
+    await frame.getByRole("button", { name: "Submit Geometry" }).click();
+  }
+  await prepare();
+  await submit();
+  await frame.getByText("Submission could not be confirmed.", { exact: false }).waitFor();
+  const [id] = uploadIds;
+  assert.match(id, /^SUB-GEO-[0-9]{4}-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/u);
+  const storage = await frame.locator("body").evaluate(() => ({ ...sessionStorage }));
+  assert.ok(Object.values(storage).includes(id));
+  assert.doesNotMatch(JSON.stringify(storage), /private@example|stepped_prism_fixture/iu);
+
+  await page.reload();
+  await prepare();
+  assert.match(await frame.locator("#geometry-retry").innerText(), new RegExp(id));
+  await submit();
+  await frame.getByText("contact the maintainer", { exact: false }).waitFor();
+  await page.goto(new URL("/", base).href);
+  await page.goto(new URL("/explore#geometry-library", base).href);
+  await prepare();
+  await submit();
+  await frame.getByText(id + " • stepped_prism_fixture is pending scientific review.").waitFor();
+  assert.deepEqual(uploadIds, [id, id, id]);
+  assert.equal(await frame.locator("body").evaluate(() => sessionStorage.getItem("civita.geometry.pendingSubmission")), null);
+
+  await frame.getByRole("button", { name: "Close", exact: true }).click();
+  await prepare();
+  await submit();
+  await frame.getByText("is pending scientific review", { exact: false }).waitFor();
+  assert.notEqual(uploadIds[3], id);
 });
 
 test("an expired session is refused on recheck before the dialog opens", async t => {

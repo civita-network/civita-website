@@ -12,6 +12,7 @@
 // tests with a mocked private repository. In the browser, the final POST is
 // stubbed to exercise the confirmation display.
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
@@ -43,11 +44,11 @@ const page = await context.newPage();
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
 
-async function serverSubmit(cookie) {
+async function serverSubmit(cookie, id = `SUB-GEO-2026-${randomUUID()}`) {
   const form = new FormData();
   form.set("acknowledgment", "accepted");
   form.set("archive", new Blob([readFileSync(zipFile)]), zipFilename);
-  return fetch(BASE + "/api/geometry-submissions", { method: "POST", body: form, headers: { origin: PRODUCTION_ORIGIN, ...(cookie ? { cookie } : {}) } });
+  return fetch(BASE + "/api/geometry-submissions", { method: "POST", body: form, headers: { origin: PRODUCTION_ORIGIN, "Idempotency-Key": id, ...(cookie ? { cookie } : {}) } });
 }
 const cookieHeader = async () => (await context.cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
 
@@ -103,9 +104,13 @@ log("the contribution acknowledgment must be confirmed before submitting");
 
 // With a verified session the server passes authentication and reaches the
 // submission rate limiter (placeholder Upstash, so 503), proving the order.
-const authenticated = await serverSubmit(await cookieHeader());
+const attemptId = `SUB-GEO-2026-${randomUUID()}`;
+const authenticated = await serverSubmit(await cookieHeader(), attemptId);
 assert.equal(authenticated.status, 503);
-assert.match((await authenticated.json()).error, /currently unavailable/);
+const failed = await authenticated.json();
+assert.equal(failed.id, attemptId);
+assert.equal(failed.status, "submission_unconfirmed");
+assert.match(failed.error, /Retry with the original ZIP and details/);
 log("a verified shared-account session passes authentication and proceeds to the existing submission checks");
 
 // Browser confirmation display, with the final storage request stubbed.
@@ -113,7 +118,7 @@ let posted = null;
 await page.route("**/api/geometry-submissions", async (route) => {
   if (route.request().method() !== "POST") return route.continue();
   posted = route.request().postData() ?? "";
-  await route.fulfill({ status: 201, json: { id: "SUB-GEO-2026-00000000-0000-4000-8000-000000000000", name: "stepped_prism_fixture", status: "pending" } });
+  await route.fulfill({ status: 201, json: { id: route.request().headers()["idempotency-key"], name: "stepped_prism_fixture", status: "pending" } });
 });
 await page.check('input[name="acknowledgment"]');
 await page.click("#submit-geometry");

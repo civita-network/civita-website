@@ -104,28 +104,30 @@ function validateGeometry(files, name) {
   }
 }
 
-async function validatePackage(file) {
-  let name;
-  let bytes;
+async function readArchive(file) {
+  try {
+    const name = archiveName(file);
+    const bytes = Buffer.from(await file.arrayBuffer());
+    return { name, filename: file.name, bytes, checksum: sha256(bytes) };
+  } catch (error) {
+    throw new ValidationError(error instanceof Error ? error.message : "The ZIP could not be read.", "structure");
+  }
+}
+
+async function validatePackage({ name, filename, bytes, checksum }) {
   let inspected;
   try {
-    name = archiveName(file);
-    bytes = Buffer.from(await file.arrayBuffer());
     inspected = await inspectArchive(bytes);
   } catch (error) {
-    const message = error instanceof ArchiveError || (error instanceof Error && name === undefined)
-      ? error.message
-      : "The ZIP could not be read.";
-    throw new ValidationError(message, "structure");
+    throw new ValidationError(error instanceof ArchiveError ? error.message : "The ZIP could not be read.", "structure");
   }
   const { files, expandedBytes, entryCount, supportingFiles } = inspected;
   validateGeometry(files, name);
   return {
     name,
-    bytes,
     archive: {
-      filename: file.name,
-      sha256: sha256(bytes),
+      filename,
+      sha256: checksum,
       compressedBytes: bytes.length,
       expandedBytes,
       entryCount,
@@ -146,11 +148,11 @@ async function validatePackage(file) {
 
 export async function checkPackage(form) {
   allowFields(form, ["archive"]);
-  const { name, validation } = await validatePackage(form.get("archive"));
+  const { name, validation } = await validatePackage(await readArchive(form.get("archive")));
   return { name, validation };
 }
 
-export async function validateSubmission(form) {
+export async function readSubmission(form) {
   allowFields(form, ["archive", "fullName", "email", "comments", "acknowledgment"]);
   if (form.get("acknowledgment") !== "accepted") {
     throw new ValidationError("Confirm the contribution acknowledgment to submit.", "acknowledgment");
@@ -161,24 +163,26 @@ export async function validateSubmission(form) {
     throw new ValidationError("Enter a valid contributor email address.");
   }
   const comments = optionalText(form, "comments", "Additional comments", 3000);
-  const { name, bytes, archive, validation } = await validatePackage(form.get("archive"));
   return {
-    name,
-    bytes,
+    ...await readArchive(form.get("archive")),
     contact: fullName || email ? { name: fullName, email } : null,
     comments,
-    metadata: {
-      proposedName: name,
-      archive,
-      acknowledgment: { version: acknowledgmentVersion, text: acknowledgment, accepted: true },
-      specifications: {
-        repository: "civita-network/civita-schema",
-        revision: specification.revision,
-        geometrySchemaVersion: specification.schemaVersion,
-        geometryLibraryVersion: specification.libraryVersion,
-        figureDesignStandardVersion: specification.figureStandardVersion,
-      },
-      validation,
+  };
+}
+
+export async function validateSubmission(input) {
+  const { name, archive, validation } = await validatePackage(input);
+  return {
+    proposedName: name,
+    archive,
+    acknowledgment: { version: acknowledgmentVersion, text: acknowledgment, accepted: true },
+    specifications: {
+      repository: "civita-network/civita-schema",
+      revision: specification.revision,
+      geometrySchemaVersion: specification.schemaVersion,
+      geometryLibraryVersion: specification.libraryVersion,
+      figureDesignStandardVersion: specification.figureStandardVersion,
     },
+    validation,
   };
 }
