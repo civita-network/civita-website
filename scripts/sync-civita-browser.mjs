@@ -39,7 +39,10 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <button class="button geometry-action geometry-primary" id="suggest-geometry" type="button" aria-describedby="geometry-suggest-status" disabled>Suggest New Geometry</button>
-            <button class="button geometry-action" type="button" disabled title="The Geometry Authoring Skill is forthcoming">Download Authoring Skill <small>(forthcoming)</small></button>
+            <div class="geometry-action geometry-skill-download">
+              <a class="button" href="https://raw.githubusercontent.com/civita-network/civita-skills/a4847fb19e50a19cc17ef7d638d2cfe72e0af358/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.2.0.zip" download="civita-geometry-authoring-v0.2.0.zip" aria-describedby="geometry-skill-caption">Download Authoring Skill</a>
+              <small id="geometry-skill-caption">Geometry Authoring Skill v0.2.0 · Preview · ZIP</small>
+            </div>
             <button class="button" id="refresh" type="button">Refresh</button>
             <p class="geometry-action geometry-suggest-status" id="geometry-suggest-status" role="status"><span id="geometry-suggest-message">Checking contribution access…</span><span id="geometry-suggest-sign-in" hidden><a href="/login" target="_top">Sign in</a> to suggest a new geometry.</span></p>`);
 embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-dialog" aria-labelledby="geometry-dialog-title">
