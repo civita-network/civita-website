@@ -315,6 +315,24 @@ test("submissions are available only when storage and authentication are configu
   assert.equal((await read()).enabled, false, "disabled by default");
 });
 
+test("the Stage B flag prevents intake even when storage settings and contribution access are available", async t => {
+  const env = {
+    GEOMETRY_SUBMISSIONS_ENABLED: "0",
+    GEOMETRY_GITHUB_TOKEN: "synthetic",
+    GEOMETRY_RATE_LIMIT_URL: "https://synthetic.upstash.io/",
+    GEOMETRY_RATE_LIMIT_TOKEN: "synthetic",
+    GEOMETRY_RATE_LIMIT_SECRET: "x".repeat(32),
+  };
+  assert.ok(configuration({ ...env, GEOMETRY_SUBMISSIONS_ENABLED: "1" }));
+  const getConfig = () => configuration(env);
+  const availability = makeAvailability({ getConfig, authEnabled: () => true });
+  assert.equal((await availability().json()).enabled, false);
+  const authorize = t.mock.fn(async () => ({ allowed: true }));
+  const submit = makeHandler({ getConfig, authorize });
+  assert.equal((await submit(request(formFor()))).status, 503);
+  assert.equal(authorize.mock.callCount(), 0);
+});
+
 // The production wiring: authorizeContributor() with the request's Supabase session.
 import { authorizeContributor } from "../src/lib/auth/contributor.mjs";
 import { fakeSupabase, SHARED_EMAIL, USER } from "./auth-support.mjs";
