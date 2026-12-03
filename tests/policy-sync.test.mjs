@@ -7,6 +7,7 @@ const revision = "a".repeat(40);
 const release = { CIVITA_POLICY_REVISION: revision };
 const draft = { CIVITA_POLICY_REVIEW_REPO: "../civita" };
 const approvedMarkdown = "# CIVITA Policy\n\n**Effective date:** 2026-12-15\n\nPolicy text.\n";
+const undatedMarkdown = "# CIVITA Policy\n\nPolicy text.\n";
 
 test("an unconfigured build runs without fetching policies", async () => {
   assert.equal(await loadPolicyBundle({}, () => assert.fail("unexpected fetch")), null);
@@ -18,12 +19,12 @@ test("preview or CI builds reject local draft content", async () => {
   await assert.rejects(loadPolicyBundle({ ...draft, ...release }), /either an approved policy revision or local review/);
 });
 
-test("a published bundle uses one full revision and parses each effective date", async () => {
+test("a published bundle uses one full revision and accepts an undated Licensing Policy", async () => {
   const retrieved = [];
   const bundle = await loadPolicyBundle(release, (requested, file) => {
     assert.equal(requested, revision);
     retrieved.push(file);
-    return approvedMarkdown;
+    return file === "LICENSING.md" ? undatedMarkdown : approvedMarkdown;
   });
   assert.deepEqual(retrieved, policyDocuments.map(({ file }) => file));
   assert.equal(bundle.revision, revision);
@@ -31,7 +32,7 @@ test("a published bundle uses one full revision and parses each effective date",
   assert.deepEqual(bundle.documents, policyDocuments.map((definition) => ({
     ...definition,
     title: "CIVITA Policy",
-    effectiveDate: "2026-12-15",
+    effectiveDate: definition.requiresEffectiveDate ? "2026-12-15" : null,
     markdown: "Policy text.",
   })));
 });
@@ -42,10 +43,13 @@ test("published builds fail on mutable refs, missing documents, and invalid date
     if (file === "PRIVACY_POLICY.md") throw new Error("HTTP 404");
     return approvedMarkdown;
   }), /HTTP 404/);
-  for (const date of ["Pending approval", "2026-02-30"]) {
-    await assert.rejects(
-      loadPolicyBundle(release, () => approvedMarkdown.replace("2026-12-15", date)),
-      /needs an approved effective date/,
-    );
+  for (const file of ["TERMS_OF_USE.md", "PRIVACY_POLICY.md"]) {
+    for (const markdown of [undatedMarkdown, ...["[Date of publication]", "2026-02-30"]
+      .map((date) => approvedMarkdown.replace("2026-12-15", date))]) {
+      await assert.rejects(
+        loadPolicyBundle(release, (_revision, requested) => requested === file ? markdown : approvedMarkdown),
+        new RegExp(`${file} needs an approved effective date`),
+      );
+    }
   }
 });

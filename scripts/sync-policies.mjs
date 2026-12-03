@@ -20,7 +20,7 @@ function parseDocument(text, definition, review) {
   if (dateLine) lines.splice(dateIndex, 1);
   const markdown = lines.join("\n").trim();
   if (!title || !markdown) throw new Error(`${definition.file} must have a Markdown title and body.`);
-  if (!review && !effectiveDate) {
+  if (!review && !effectiveDate && (definition.requiresEffectiveDate || dateLine)) {
     throw new Error(`${definition.file} needs an approved effective date in YYYY-MM-DD format.`);
   }
   return { ...definition, title, effectiveDate, markdown };
