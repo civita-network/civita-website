@@ -67,6 +67,33 @@ export class ReviewPendingError extends Error {
 
 export class SubmissionConflictError extends Error {}
 
+// Machine-readable identity of a review issue, always the first line of its body.
+// Reconciliation after an ambiguous GitHub response trusts only this marker,
+// verified against the stored manifest, never the title, which reviewers may edit.
+// Contributor-supplied text appears later in the body, so it cannot supply the
+// marker. Reviewers must keep the first line unchanged.
+export const REVIEW_MARKER_VERSION = 1;
+const markerPattern = /^<!-- civita-geometry-submission:v(\d+) (\{[^\n]*\}) -->$/u;
+
+export function reviewMarker({ id, package: packagePath, sha256 }) {
+  return `<!-- civita-geometry-submission:v${REVIEW_MARKER_VERSION} ${JSON.stringify({ id, package: packagePath, sha256 })} -->`;
+}
+
+// Returns the marker of an issue body, or null when the first line is not a valid
+// marker of the supported version.
+export function parseReviewMarker(body) {
+  if (typeof body !== "string") return null;
+  const match = body.split("\n", 1)[0].replace(/\r$/u, "").match(markerPattern);
+  if (!match || Number(match[1]) !== REVIEW_MARKER_VERSION) return null;
+  try {
+    const marker = JSON.parse(match[2]);
+    if (typeof marker?.id !== "string" || typeof marker.package !== "string" || typeof marker.sha256 !== "string") return null;
+    return marker;
+  } catch {
+    return null;
+  }
+}
+
 // The review issue is the private, editable review record of a candidate. Optional
 // contact details and comments are kept here, so they can be
 // removed without rewriting history. No account identifier is ever recorded.
@@ -81,6 +108,7 @@ export function reviewIssue(id, submission) {
   return {
     title: `Review geometry contribution ${id} (${submission.name})`,
     body: [
+      reviewMarker({ id, package: `pending/${id}/${archive.filename}`, sha256: archive.sha256 }),
       `Candidate package [${archive.filename}](${candidate}/${archive.filename}) · [validation metadata](${candidate}/submission.json)`,
       `SHA-256: \`${archive.sha256}\``,
       "",
@@ -261,17 +289,45 @@ export async function storeSubmission(input, config, fetcher = fetch) {
   }
 
   async function findIssue() {
-    // Bounded reconciliation includes open and closed issues. A missing
-    // result is never grounds for another POST after an ambiguous response.
-    const since = new Date(Date.parse(record.timestamp) - 60_000).toISOString();
+    // Reconciliation after an ambiguous issue response (issue #2). The expected
+    // identity comes from the stored repository state at a fresh head, not from
+    // memory: the manifest must belong to this ID, and the package must exist at
+    // its recorded path.
+    const head = await getHead();
+    const manifest = await readFile(manifestPath, head);
+    const packagePath = `${path}/${manifest?.archive?.filename}`;
+    if (manifest?.id !== id || manifest.archive?.filename !== input.filename ||
+        manifest.archive?.sha256 !== input.checksum || !/^[0-9a-f]{64}$/u.test(manifest.archive.sha256) ||
+        !(await content(packagePath, head))) {
+      throw new Error("Stored submission does not match the expected package");
+    }
+    const expected = { id, package: packagePath, sha256: manifest.archive.sha256 };
+
+    // Bounded search over open and closed issues, by marker only. Titles are
+    // ignored. An issue claiming this ID with a different package or checksum, or
+    // more than one issue claiming it, makes the association ambiguous: throw and
+    // leave the claim for maintainer intervention. Finding nothing is never grounds
+    // for another POST after an ambiguous response.
+    const since = new Date(Date.parse(manifest.timestamp ?? record.timestamp) - 60_000).toISOString();
+    const claimed = [];
     for (let page = 1; page <= 4; page += 1) {
       const issues = await github(`/issues?state=all&sort=created&direction=desc&per_page=100&since=${encodeURIComponent(since)}&page=${page}`);
-      const matches = issues.filter(item => !item.pull_request && item.title === issue.title && issueNumber(item.number));
-      if (matches.length > 1) throw new Error("Multiple matching review issues");
-      if (matches.length) return matches[0].number;
-      if (issues.length < 100) return undefined;
+      if (!Array.isArray(issues)) throw new Error("Unexpected issue listing");
+      for (const item of issues) {
+        if (item.pull_request || !issueNumber(item.number)) continue;
+        const marker = parseReviewMarker(item.body);
+        if (marker?.id === id) claimed.push({ number: item.number, marker });
+      }
+      if (issues.length < 100) break;
+      if (page === 4) throw new Error("Issue listing exceeds the reconciliation window");
     }
-    return undefined;
+    if (claimed.length > 1) throw new Error("Multiple review issues claim this submission");
+    if (!claimed.length) return undefined;
+    const [{ number, marker }] = claimed;
+    if (marker.package !== expected.package || marker.sha256 !== expected.sha256) {
+      throw new Error("Review issue does not match the stored package or checksum");
+    }
+    return number;
   }
 }
 

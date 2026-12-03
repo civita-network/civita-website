@@ -30,10 +30,29 @@ The ZIP, manifest and initial operational record are committed together. The int
 The review phases are:
 
 - `ready` allows one requester to claim the issue creation step with a non-forced Git update.
-- `creating` records a durable claim by one requester. Only its owner sends the issue creation request. A definitive GitHub rejection releases the claim for a retry. A timeout, disconnection or ambiguous server response leaves the claim in place. Retrying checks open and closed issues for the expected title, within a bounded listing window, without sending a second creation request.
+- `creating` records a durable claim by one requester. Only its owner sends the issue creation request. A definitive GitHub rejection releases the claim for a retry. A timeout, disconnection or ambiguous server response leaves the claim in place. A retry reconciles without sending a second creation request, as described below.
 - `complete` holds the confirmed issue number. An exact retry returns the existing receipt regardless of whether the issue has subsequently been closed.
 
-GitHub issue creation and Git updates are separate operations. If an interrupted attempt leaves `creating` and a retry still cannot find the issue, the maintainer uses the ID to locate the package and review state. Check the full private issue history and available request evidence. Record the existing issue as `complete` if found. Restore `ready` only after confirming the original request finished without creating an issue. An empty or failed listing alone is insufficient. Preserve the fingerprint and original contribution files during reconciliation.
+### Review issue identity
+
+The first line of every review issue body is a versioned, machine-readable marker:
+
+```
+<!-- civita-geometry-submission:v1 {"id":"SUB-GEO-…","package":"pending/SUB-GEO-…/<archive filename>","sha256":"<ZIP SHA-256>"} -->
+```
+
+It is invisible in the rendered issue. **Reviewers may edit the title, labels, and the rest of the body, but must keep the first line unchanged.** Reconciliation never uses the title. Contributor-supplied comments appear later in the body, so they cannot supply a marker.
+
+When a retry finds the claim in `creating`, reconciliation does the following:
+
+1. It reads `pending/<id>/submission.json` at the current head. The manifest must carry the submission ID and the original ZIP filename and SHA-256, and the ZIP must exist at `pending/<id>/<archive filename>`.
+2. It lists open and closed issues updated since shortly before the submission, at most 400, and reads only first-line markers.
+3. It associates the submission with an issue only when exactly one marker names this ID **and** its package path and checksum equal the stored manifest. It then records `complete` with that issue number.
+4. In every other case, the claim stays in `creating`, the request returns HTTP 503 with the ID, and no issue is created. That covers a marker naming this ID with a different package or checksum, more than one marker naming this ID, a damaged or missing package, a listing that cannot be read, and more than 400 candidate issues.
+
+### Maintainer reconciliation
+
+GitHub issue creation and Git updates are separate operations. If an interrupted attempt leaves `creating` and a retry still cannot find the issue, the maintainer uses the ID to locate the package and review state. Check the full private issue history and available request evidence. Record the existing issue as `complete` if found, after confirming that its first-line marker names the ID, the package path `pending/<id>/<archive filename>`, and the SHA-256 in `submission.json`. Restore a missing or edited marker in that issue before recording it. If several issues claim the ID, keep the one created by the website's token, close the others as duplicates, and remove their markers. Restore `ready` only after confirming the original request finished without creating an issue. An empty or failed listing alone is insufficient. Preserve the fingerprint and original contribution files during reconciliation.
 
 Keep `GEOMETRY_RATE_LIMIT_SECRET` stable while retries may be needed because it also keys the input fingerprint. Schedule an authorized rotation after unresolved attempts have been reconciled. A retry after the terms change or the key rotates can require maintainer reconciliation. Keep the original manifest and its review state available to preserve retry behavior.
 
