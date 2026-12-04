@@ -38,6 +38,9 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
       <nav class="sidebar" id="navigation" aria-label="CIVITA resources"></nav>
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
+embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <a class="button geometry-action" href="https://github.com/civita-network/civita-schema/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute through GitHub</a>
+            <a class="button geometry-action" href="https://github.com/civita-network/civita-skills/tree/main/skills/geometry-authoring#use-the-zip" target="_blank" rel="noopener noreferrer">Geometry Authoring Skill</a>
+            <button class="button" id="refresh" type="button">Refresh</button>`);
 embedded = replaceOnce(embedded, "</body>", `  <script src="./resource-links.js"></script>
 </body>`);
 embedded = replaceOnce(embedded, "<!doctype html>", `<!doctype html>

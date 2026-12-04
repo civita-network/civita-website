@@ -14,7 +14,15 @@ export default function ContributePage() {
   return (
     <div className="space-y-5">
       <SectionHeading as="h1" title="Contribute" description={description} />
-      <p>Geometry Library candidates are submitted through GitHub pull requests and require scientific review and maintainer approval. The revised submission instructions will be available after rollout.</p>
+      <p>Geometry Library candidates are submitted through GitHub pull requests. Contributions require scientific review and maintainer approval.</p>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
+        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-schema/blob/main/CONTRIBUTING.md">
+          Geometry contribution guide
+        </a>
+        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-skills/tree/main/skills/geometry-authoring#use-the-zip">
+          Geometry Authoring Skill
+        </a>
+      </div>
       <nav aria-label="Contribution policies" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
         <a className="underline underline-offset-4" href={policySource(sourceRevision, "CONTRIBUTING.md")}>
           Contribution Guidelines
