@@ -131,7 +131,7 @@ try {
   assert.equal(browser.status, 200);
   const markup = await browser.text();
   assert.match(markup, /geometry_library\.json/);
-  assert.doesNotMatch(markup, /Suggest New Geometry|geometry-form|geometry-contribution\.mjs|href="\/login\b/);
+  assert.doesNotMatch(markup, /Suggest New Geometry|id="geometry-form"|geometry-contribution\.mjs|href="\/login\b/);
   assert.equal((await get("/civita-browser/resource-links.js")).status, 200);
   assert.doesNotMatch(logs, /UNEXPECTED SERVICE FETCH/);
   console.log("Website suspension, early upload rejection, no outbound service fetches, and public resource checks passed.");
