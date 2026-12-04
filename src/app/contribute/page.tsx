@@ -19,8 +19,8 @@ export default function ContributePage() {
         <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-schema/blob/main/CONTRIBUTING.md">
           Geometry contribution guide
         </a>
-        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-skills/tree/main/skills/geometry-authoring#use-the-zip">
-          Geometry Authoring Skill
+        <a className="underline underline-offset-4" href="https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.3.0.zip" download="civita-geometry-authoring-v0.3.0.zip">
+          Download Geometry Authoring Skill
         </a>
       </div>
       <nav aria-label="Contribution policies" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
