@@ -38,10 +38,59 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
       <nav class="sidebar" id="navigation" aria-label="CIVITA resources"></nav>
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
-embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <a class="button geometry-action" href="https://github.com/civita-network/civita-schema/blob/1987f310007f541e1e30fa082f3f2c85e1222f99/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute through GitHub</a>
-            <a class="button geometry-action" href="https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.3.0.zip" target="_blank" rel="noopener noreferrer" download="civita-geometry-authoring-v0.3.0.zip">Download Geometry Authoring Skill</a>
+const schema = "https://github.com/civita-network/civita-schema";
+const contributionGuide = `${schema}/blob/1987f310007f541e1e30fa082f3f2c85e1222f99/CONTRIBUTING.md`;
+const skillVersion = "0.3.0";
+const skillFile = `civita-geometry-authoring-v${skillVersion}.zip`;
+const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/${skillFile}`;
+embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <a class="button geometry-action" href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Contribute through GitHub</a>
+            <button class="button geometry-action" id="geometry-skill-open" type="button" aria-haspopup="dialog" aria-controls="geometry-skill-dialog" hidden>Geometry Authoring Skill</button>
+            <noscript><a class="button geometry-action" href="${skillArchive}" download="${skillFile}">Download Geometry Authoring Skill</a></noscript>
             <button class="button" id="refresh" type="button">Refresh</button>`);
-embedded = replaceOnce(embedded, "</body>", `  <script src="./resource-links.js"></script>
+embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog" aria-labelledby="geometry-skill-title" aria-describedby="geometry-skill-summary">
+    <form class="geometry-dialog-layout" method="dialog">
+      <div class="geometry-form-content" tabindex="0" aria-labelledby="geometry-skill-title" autofocus>
+        <h2 id="geometry-skill-title">Geometry Authoring Skill</h2>
+        <p id="geometry-skill-summary">Version ${skillVersion}, public preview. Use this skill with an AI assistant to check existing CIVITA geometry definitions and prepare a validated candidate when a new generic geometry is needed.</p>
+        <dl class="geometry-skill-zips">
+          <div>
+            <dt>Skill ZIP</dt>
+            <dd><code>${skillFile}</code> contains instructions, templates, scientific references, and validation tools for your assistant.</dd>
+          </div>
+          <div>
+            <dt>Private working ZIP</dt>
+            <dd>The skill prepares a separate package of candidate files and working evidence for your review. Keep this archive private and share only the files required for the public contribution.</dd>
+          </div>
+        </dl>
+        <h3>How to use the skill</h3>
+        <ol class="geometry-skill-steps">
+          <li><strong>Obtain the skill.</strong> Use Download Skill ZIP below to get the complete CIVITA package.</li>
+          <li><strong>Give the skill to your AI assistant.</strong> Attach the ZIP to an assistant that can read or extract its files and follow the instructions. If your assistant supports Agent Skills installation, follow its instructions to install the ZIP or the extracted <code>geometry-authoring</code> folder.</li>
+          <li><strong>Describe the geometry.</strong> Provide a description, sketch, drawing, photograph, or draft scientific definition, with dimensions where available. Treat undimensioned photographs as qualitative and share only material you are authorized to share.</li>
+          <li><strong>Check existing definitions.</strong> Compare your geometry with the generic and standardized libraries. If an existing entry represents it, use that entry and its parameters.</li>
+          <li><strong>Develop the scientific definition.</strong> For a new generic geometry, define its parameters, units, bounds, coordinate conventions, constraints, assumptions, and associated figure.</li>
+          <li><strong>Review and approve the definition.</strong> Explicitly confirm the scientific definition before final files are produced. Review and confirm any later scientific changes.</li>
+          <li><strong>Generate and validate.</strong> Have the skill produce the candidate JSON and figure files, run available official validations, and record results and any checks it could not run.</li>
+          <li><strong>Review the outputs.</strong> Examine the generated definitions, figures, reports, interaction records, and original inputs. Remove confidential, unauthorized, or unnecessary personal information from anything you plan to share publicly.</li>
+          <li><strong>Contribute through GitHub.</strong> Fork <code>civita-network/civita-schema</code> and follow its <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry contribution guide</a> to open a public pull request with the required unpacked files and a shareable summary. Keep the working ZIP, complete interaction transcript, and private inputs out of the pull request. Scientific approval is required before acceptance.</li>
+        </ol>
+        <p class="geometry-references">
+          <a href="${schema}/blob/main/geometry_library.json" target="_blank" rel="noopener noreferrer">Geometry Library</a>
+          <a href="${schema}/blob/main/standard_geometry_library.json" target="_blank" rel="noopener noreferrer">Standardized Geometry Library</a>
+          <a href="${schema}/blob/main/geometry_library.schema.json" target="_blank" rel="noopener noreferrer">Geometry schema</a>
+          <a href="${schema}/blob/main/geometry_figure_design_standard.json" target="_blank" rel="noopener noreferrer">Figure design standard</a>
+          <a href="https://github.com/civita-network/civita-skills/tree/main/skills/geometry-authoring" target="_blank" rel="noopener noreferrer">Skill documentation</a>
+          <a href="https://agentskills.io/clients" target="_blank" rel="noopener noreferrer">Agent Skills clients</a>
+        </p>
+      </div>
+      <div class="geometry-controls">
+        <button class="button" type="submit">Close</button>
+        <a class="button geometry-primary" id="geometry-skill-download" href="${skillArchive}" download="${skillFile}" target="_blank" rel="noopener noreferrer">Download Skill ZIP</a>
+      </div>
+    </form>
+  </dialog>
+  <script src="./resource-links.js"></script>
+  <script type="module" src="./geometry-skill.mjs"></script>
 </body>`);
 embedded = replaceOnce(embedded, "<!doctype html>", `<!doctype html>
 <!-- Generated by scripts/sync-civita-browser.mjs from civita-network/civita-browser@${revision}. -->`);
