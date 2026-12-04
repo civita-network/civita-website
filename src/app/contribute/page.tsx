@@ -16,7 +16,7 @@ export default function ContributePage() {
       <SectionHeading as="h1" title="Contribute" description={description} />
       <p>Geometry Library candidates are submitted through GitHub pull requests. Contributions require scientific review and maintainer approval.</p>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
-        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-schema/blob/main/CONTRIBUTING.md">
+        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-schema/blob/1987f310007f541e1e30fa082f3f2c85e1222f99/CONTRIBUTING.md">
           Geometry contribution guide
         </a>
         <a className="underline underline-offset-4" href="https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.3.0.zip" download="civita-geometry-authoring-v0.3.0.zip">

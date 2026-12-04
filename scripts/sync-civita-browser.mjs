@@ -38,7 +38,7 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
       <nav class="sidebar" id="navigation" aria-label="CIVITA resources"></nav>
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
-embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <a class="button geometry-action" href="https://github.com/civita-network/civita-schema/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute through GitHub</a>
+embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <a class="button geometry-action" href="https://github.com/civita-network/civita-schema/blob/1987f310007f541e1e30fa082f3f2c85e1222f99/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute through GitHub</a>
             <a class="button geometry-action" href="https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.3.0.zip" target="_blank" rel="noopener noreferrer" download="civita-geometry-authoring-v0.3.0.zip">Download Geometry Authoring Skill</a>
             <button class="button" id="refresh" type="button">Refresh</button>`);
 embedded = replaceOnce(embedded, "</body>", `  <script src="./resource-links.js"></script>
