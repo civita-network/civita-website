@@ -1,3 +1,4 @@
+import { suspendedAccountResponse, websiteAuthenticationSuspended } from "@/lib/website-suspension";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { authConfiguration, safeNextPath } from "@/lib/auth/config.mjs";
@@ -10,6 +11,7 @@ const TYPES = new Set<EmailOtpType>(["signup", "recovery", "email_change", "invi
 // recovery, and email change. The email templates must link here with
 // token_hash and type (see the website README).
 export async function GET(request: NextRequest) {
+  if (websiteAuthenticationSuspended) return suspendedAccountResponse();
   const config = authConfiguration();
   if (!config) return new NextResponse(null, { status: 404 });
 

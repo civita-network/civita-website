@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { websiteAuthenticationSuspended } from "@/lib/website-suspension";
 import { authConfiguration } from "@/lib/auth/config.mjs";
 
 // Account routes never render in frames, never send a Referer (email links carry
@@ -22,6 +23,8 @@ function secure(response: NextResponse) {
 // matcher and never touch authentication. Authorization happens in the pages
 // and Server Actions, not here.
 export async function proxy(request: NextRequest) {
+  if (websiteAuthenticationSuspended) return secure(new NextResponse(null, { status: 404 }));
+
   const config = authConfiguration();
   if (!config) return secure(NextResponse.next());
 
@@ -48,10 +51,9 @@ export const config = {
     "/account/:path*",
     "/login/:path*",
     "/register/:path*",
-    "/forgot-password",
+    "/forgot-password/:path*",
     "/auth/:path*",
     "/api/account/:path*",
     "/api/contributions/:path*",
-    "/api/geometry-submissions",
   ],
 };

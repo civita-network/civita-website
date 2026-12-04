@@ -6,6 +6,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Pool } from "pg";
+import { websiteAuthenticationSuspended } from "@/lib/website-suspension";
 import { accessRedirect, evaluateAccess, verifySession } from "./authorization.mjs";
 import { authConfiguration } from "./config.mjs";
 import { createRateLimiter, trustedClientAddress } from "./rate-limit.mjs";
@@ -26,6 +27,7 @@ export const SESSION_COOKIE_OPTIONS = {
 // are never baked into a build.
 export async function enabledConfiguration(): Promise<AuthConfiguration> {
   await connection();
+  if (websiteAuthenticationSuspended) notFound();
   const config = authConfiguration();
   if (!config) notFound();
   return config;

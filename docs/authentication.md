@@ -1,5 +1,7 @@
 # CIVITA accounts and authentication
 
+> Website authentication is suspended. Account pages and APIs return 404, and existing sessions cannot trigger authentication. The technical details and activation procedures below are retained historical documentation. Owner approval, a new architecture decision, security review, and reviewed code and deployment are required for reactivation.
+
 The website implements the minimal email-and-password architecture of [CIVITA-ADR-INF-0004](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-INF-0004-platform-wide-authentication.md), as revised. Supabase Auth is the only account store: it holds the email address, the password, the immutable account UUID, and verification and session state. CIVITA collects no names, affiliations, countries, ORCID iDs, or profiles, and its database keeps no account records. The only CIVITA database use is the RL-01 rate limiter, reached through a server-side PostgreSQL connection. The Supabase Data API stays disabled.
 
 ## Enabling
