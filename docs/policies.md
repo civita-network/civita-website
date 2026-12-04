@@ -34,7 +34,7 @@ The [pending infrastructure SQL](https://github.com/civita-network/civita-infras
 
 ## Release verification
 
-- The approved Privacy Policy uses the CIVITA project name. Confirm any applicable controller-identification and disclosure requirements, international processing obligations, and required provider agreements before publication.
-- Public registration is closed. Verify the provider-side setting, the single shared account model, and the provider, log, and backup practices described in the policy against the production configuration.
-- Keep geometry intake disabled pending finalization of the interface. Contributor contact details, attribution and authorization, licensing acknowledgments, private review records, storage, and retention and deletion remain deferred, along with any corresponding Privacy Policy extension.
-- After the authorized website deployment, verify that all three policy pages and their footer links work without signing in, dates match the approved source, and the source and history links point to the central repository.
+- Confirm that the deployed website has suspended account and Geometry upload controls and server entry points, public science remains accessible, and the reviewed GitHub contribution workflow and skill download are available.
+- Verify the production data-processing and retention facts in the approved Privacy Policy, including preservation of the former intake resources. Escalate a specific material discrepancy to the owner before publication.
+- Confirm that the central Terms of Use and Privacy Policy share the actual publication date. Preserve the existing Licensing Policy and keep the Contribution Guidelines on GitHub.
+- After deployment, verify all three policy pages, global footer links, Contribute links, dates, and GitHub source and history links. Ensure that public scientific browsing continues to work.
