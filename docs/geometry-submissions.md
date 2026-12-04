@@ -1,5 +1,7 @@
 # Geometry contribution operations
 
+> Website intake is suspended in code. GET returns disabled availability and POST returns 503 before reading uploads, regardless of the old flag. The operations below describe the retained legacy intake and are historical. A reviewed code change and explicit new authorization are required before reactivation.
+
 See the [contributor workflow](contribution-integration.md). Production submission intake remains disabled with `GEOMETRY_SUBMISSIONS_ENABLED=0`. The operations below describe the implemented workflow and the prerequisites for separate activation.
 
 ## Validator provenance

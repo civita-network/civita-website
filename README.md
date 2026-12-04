@@ -66,16 +66,13 @@ After `npm ci`, run `node scripts/sync-working-group.mjs` to sync locally or
 reductions of more than 20% fail synchronization and preserve the existing
 roster.
 
-## Accounts and authentication
+## Website access and Geometry contributions
 
-CIVITA uses minimal email-and-password accounts through Supabase Auth (sign-in,
-verification, recovery, password change, sign-out, deletion) to control access
-to contribution workflows. Accounts are provisioned by the maintainer;
-self-registration is disabled. Authentication stays disabled until
-`CIVITA_AUTH_ENABLED=1` and the server-side settings in `.env.example` are
-configured. See [the authentication guide](docs/authentication.md) and
-[Geometry Library contributions](docs/contribution-integration.md): browsing and
-preparing a geometry are public, and submitting one requires a signed-in account.
+Scientific resources are publicly available. Website account and Geometry intake routes are suspended in code. The old runtime flags cannot reactivate them. The [retained account design](docs/authentication.md) and [ZIP operations](docs/geometry-submissions.md) document the earlier implementation.
+
+The approved Geometry contribution route is public GitHub PRs to `civita-network/civita-schema`. Acceptance requires scientific review and maintainer approval. Website links follow publication of the revised workflow and skill.
+
+Run `node tests/e2e/website-suspension.mjs` after building with a public policy bundle. The test starts a local production server with synthetic legacy settings and blocks provider fetches.
 
 ## Project layout
 

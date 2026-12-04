@@ -1,5 +1,11 @@
 # Geometry Library contributions
 
+The website provides public scientific browsing. Geometry Library contributions are submitted exclusively through public GitHub pull requests to `civita-network/civita-schema` and require scientific review and approval. The schema contribution guide and skill preview are coordinated with the rollout.
+
+The notes below preserve the former website intake evidence and runbook. The website no longer exposes its forms or accepts the old requests.
+
+## Historical website workflow
+
 The Geometry Library is public. The website verifies contribution access before opening **Suggest New Geometry** in the embedded Browser. The standalone Browser continues to serve public scientific browsing. The website owns the dialog and generates its markup with `scripts/sync-civita-browser.mjs`. [Website contribution principles](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-WEB-0001-contribution-principles.md) · [GA-16 package decision](https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-INF-0006-geometry-contribution-and-skill-distribution-packages.md)
 
 ## Prepare and check a candidate

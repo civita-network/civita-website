@@ -14,6 +14,7 @@ export default function ContributePage() {
   return (
     <div className="space-y-5">
       <SectionHeading as="h1" title="Contribute" description={description} />
+      <p>Geometry Library candidates are submitted through GitHub pull requests and require scientific review and maintainer approval. The revised submission instructions will be available after rollout.</p>
       <nav aria-label="Contribution policies" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
         <a className="underline underline-offset-4" href={policySource(sourceRevision, "CONTRIBUTING.md")}>
           Contribution Guidelines

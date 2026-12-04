@@ -1,9 +1,11 @@
+import { suspendedAccountResponse, websiteAuthenticationSuspended } from "@/lib/website-suspension";
 import { unstable_rethrow } from "next/navigation";
 import { authConfiguration } from "@/lib/auth/config.mjs";
 import { handleAccountPost } from "@/lib/auth/http.mjs";
 import { requestDependencies } from "@/lib/auth/server";
 
 export async function POST(request: Request, { params }: { params: Promise<{ operation: string }> }) {
+  if (websiteAuthenticationSuspended) return suspendedAccountResponse();
   const config = authConfiguration();
   if (!config) return new Response(null, { status: 404 });
   const { operation } = await params;

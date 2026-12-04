@@ -1,3 +1,5 @@
+import { websiteGeometryIntakeSuspended } from "@/lib/website-suspension";
+import { namePattern } from "@/lib/geometry-submissions/validate.mjs";
 import { authConfiguration } from "@/lib/auth/config.mjs";
 import { authorizeContributor } from "@/lib/auth/contributor.mjs";
 import { createSupabase } from "@/lib/auth/server";
@@ -15,5 +17,18 @@ async function authorize() {
   return authorizeContributor(await createSupabase(config));
 }
 
-export const GET = makeAvailability({ authEnabled: () => Boolean(authConfiguration()) });
-export const POST = makeHandler({ authorize });
+const availability = makeAvailability({ authEnabled: () => Boolean(authConfiguration()) });
+const submit = makeHandler({ authorize });
+const headers = { "Cache-Control": "no-store" };
+
+export function GET() {
+  if (websiteGeometryIntakeSuspended) return Response.json({ enabled: false, namePattern }, { headers });
+  return availability();
+}
+
+export function POST(request: Request) {
+  if (websiteGeometryIntakeSuspended) {
+    return Response.json({ error: "Website Geometry submissions are suspended." }, { status: 503, headers });
+  }
+  return submit(request);
+}
