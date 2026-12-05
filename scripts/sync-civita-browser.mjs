@@ -39,11 +39,16 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 const schema = "https://github.com/civita-network/civita-schema";
-const contributionGuide = `${schema}/blob/2c609bc4bc853af8501a17649123315b44376be1/CONTRIBUTING.md`;
-const skillVersion = "0.3.0";
+const submissionRepository = "https://github.com/civita-network/civita-geometry-contributions";
+const contributionGuide = "https://github.com/civita-network/civita-geometry-contributions/blob/b0de4796cdb0d1f35073a9edb30830481866a051/CONTRIBUTING.md";
+const skillVersion = "0.4.0";
 const skillFile = `civita-geometry-authoring-v${skillVersion}.zip`;
-const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/${skillFile}`;
-embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <a class="button geometry-action" href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Contribute through GitHub</a>
+const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/6e20fe54b354fa3a72d71e20de6c1d67c59b6493/skills/geometry-authoring/distribution/${skillFile}`;
+const promptSource = "https://raw.githubusercontent.com/civita-network/civita-skills/9f18cb6e94b860cf54c7f93d6d1c7abf502259a2/skills/geometry-authoring/SUBMISSION_PROMPT.md";
+const promptResponse = await fetch(promptSource);
+if (!promptResponse.ok) throw new Error(`Could not retrieve the submission prompt: HTTP ${promptResponse.status}`);
+const prompt = (await promptResponse.text()).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <a class="button geometry-action" href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry submission instructions</a>
             <button class="button geometry-action" id="geometry-skill-open" type="button" aria-haspopup="dialog" aria-controls="geometry-skill-dialog" hidden>Geometry Authoring Skill</button>
             <noscript><a class="button geometry-action" href="${skillArchive}" download="${skillFile}">Download Geometry Authoring Skill</a></noscript>
             <button class="button" id="refresh" type="button">Refresh</button>`);
@@ -59,7 +64,7 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
           </div>
           <div>
             <dt>Private working ZIP</dt>
-            <dd>The skill prepares a separate package of candidate files and working evidence for your review. Keep this archive private and share only the files required for the public contribution.</dd>
+            <dd>The skill creates the complete contribution ZIP. Review every file and authorize sharing the package with the CIVITA working group.</dd>
           </div>
         </dl>
         <h3>How to use the skill</h3>
@@ -71,9 +76,12 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
           <li><strong>Develop the scientific definition.</strong> For a new generic geometry, define its parameters, units, bounds, coordinate conventions, constraints, assumptions, and associated figure.</li>
           <li><strong>Review and approve the definition.</strong> Explicitly confirm the scientific definition before final files are produced. Review and confirm any later scientific changes.</li>
           <li><strong>Generate and validate.</strong> Have the skill produce the candidate JSON and figure files, use the bundled specifications and official candidate validators, and check the figure separately. Record the specification revision, results, and any unperformed checks.</li>
-          <li><strong>Review the outputs.</strong> Examine the generated definitions, figures, reports, interaction records, and original inputs. Remove confidential, unauthorized, or unnecessary personal information from anything you plan to share publicly.</li>
-          <li><strong>Contribute through GitHub.</strong> Fork <code>civita-network/civita-schema</code> and follow its <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry contribution guide</a> to open a public draft pull request with the required unpacked files and authorized verification and provenance summaries. Keep the working ZIP, complete interaction transcript, and private inputs out of the public branch and pull request. GitHub Actions runs the full repository checks automatically, including after corrections. Local full checks are optional. Merge requires passing checks against current main and explicit scientific approval.</li>
+          <li><strong>Review the outputs.</strong> Examine the generated definitions, figures, reports, interaction records, and original inputs. Exclude material you cannot share with the working group, credentials, and unnecessary personal information.</li>
+          <li><strong>Submit the unchanged ZIP.</strong> Vetted CIVITA working group members follow the <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry submission instructions</a> to open a pull request in the <a href="${submissionRepository}" target="_blank" rel="noopener noreferrer">private Geometry archive</a>. All authorized repository members can inspect and download submitted packages.</li>
+          <li><strong>Wait for archival.</strong> GitHub Actions reports administrative validation results. A designated CIVITA maintainer verifies the submission and merges it to acknowledge receipt and archival. Scientific review and approval follow a separate process.</li>
         </ol>
+        <textarea id="geometry-submission-prompt" aria-label="Submission prompt" readonly hidden>${prompt}</textarea>
+        <p id="geometry-prompt-status" role="status"></p>
         <p class="geometry-references">
           <a href="${schema}/blob/main/geometry_library.json" target="_blank" rel="noopener noreferrer">Geometry Library</a>
           <a href="${schema}/blob/main/standard_geometry_library.json" target="_blank" rel="noopener noreferrer">Standardized Geometry Library</a>
@@ -85,6 +93,7 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
       </div>
       <div class="geometry-controls">
         <button class="button" type="submit">Close</button>
+        <button class="button" type="button" id="geometry-prompt-copy">Copy Submission Prompt</button>
         <a class="button geometry-primary" id="geometry-skill-download" href="${skillArchive}" download="${skillFile}" target="_blank" rel="noopener noreferrer">Download Skill ZIP</a>
       </div>
     </form>

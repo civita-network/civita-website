@@ -499,9 +499,9 @@
           <h1 id="page-title" tabindex="-1">Geometry Library</h1>
           <div class="actions" id="actions" hidden>
             <a class="button" id="source-link" target="_blank" rel="noopener noreferrer">GitHub source</a>
-            <a class="button geometry-action" href="https://github.com/civita-network/civita-schema/blob/2c609bc4bc853af8501a17649123315b44376be1/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute through GitHub</a>
+            <a class="button geometry-action" href="https://github.com/civita-network/civita-geometry-contributions/blob/b0de4796cdb0d1f35073a9edb30830481866a051/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Geometry submission instructions</a>
             <button class="button geometry-action" id="geometry-skill-open" type="button" aria-haspopup="dialog" aria-controls="geometry-skill-dialog" hidden>Geometry Authoring Skill</button>
-            <noscript><a class="button geometry-action" href="https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.3.0.zip" download="civita-geometry-authoring-v0.3.0.zip">Download Geometry Authoring Skill</a></noscript>
+            <noscript><a class="button geometry-action" href="https://raw.githubusercontent.com/civita-network/civita-skills/6e20fe54b354fa3a72d71e20de6c1d67c59b6493/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.4.0.zip" download="civita-geometry-authoring-v0.4.0.zip">Download Geometry Authoring Skill</a></noscript>
             <button class="button" id="refresh" type="button">Refresh</button>
           </div>
         </div>
@@ -1564,15 +1564,15 @@
     <form class="geometry-dialog-layout" method="dialog">
       <div class="geometry-form-content" tabindex="0" aria-labelledby="geometry-skill-title" autofocus>
         <h2 id="geometry-skill-title">Geometry Authoring Skill</h2>
-        <p id="geometry-skill-summary">Version 0.3.0, public preview. Use this skill with an AI assistant to check existing CIVITA geometry definitions and prepare a validated candidate when a new generic geometry is needed.</p>
+        <p id="geometry-skill-summary">Version 0.4.0, public preview. Use this skill with an AI assistant to check existing CIVITA geometry definitions and prepare a validated candidate when a new generic geometry is needed.</p>
         <dl class="geometry-skill-zips">
           <div>
             <dt>Skill ZIP</dt>
-            <dd><code>civita-geometry-authoring-v0.3.0.zip</code> contains instructions, templates, scientific references, and validation tools for your assistant.</dd>
+            <dd><code>civita-geometry-authoring-v0.4.0.zip</code> contains instructions, templates, scientific references, and validation tools for your assistant.</dd>
           </div>
           <div>
             <dt>Private working ZIP</dt>
-            <dd>The skill prepares a separate package of candidate files and working evidence for your review. Keep this archive private and share only the files required for the public contribution.</dd>
+            <dd>The skill creates the complete contribution ZIP. Review every file and authorize sharing the package with the CIVITA working group.</dd>
           </div>
         </dl>
         <h3>How to use the skill</h3>
@@ -1584,9 +1584,23 @@
           <li><strong>Develop the scientific definition.</strong> For a new generic geometry, define its parameters, units, bounds, coordinate conventions, constraints, assumptions, and associated figure.</li>
           <li><strong>Review and approve the definition.</strong> Explicitly confirm the scientific definition before final files are produced. Review and confirm any later scientific changes.</li>
           <li><strong>Generate and validate.</strong> Have the skill produce the candidate JSON and figure files, use the bundled specifications and official candidate validators, and check the figure separately. Record the specification revision, results, and any unperformed checks.</li>
-          <li><strong>Review the outputs.</strong> Examine the generated definitions, figures, reports, interaction records, and original inputs. Remove confidential, unauthorized, or unnecessary personal information from anything you plan to share publicly.</li>
-          <li><strong>Contribute through GitHub.</strong> Fork <code>civita-network/civita-schema</code> and follow its <a href="https://github.com/civita-network/civita-schema/blob/2c609bc4bc853af8501a17649123315b44376be1/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Geometry contribution guide</a> to open a public draft pull request with the required unpacked files and authorized verification and provenance summaries. Keep the working ZIP, complete interaction transcript, and private inputs out of the public branch and pull request. GitHub Actions runs the full repository checks automatically, including after corrections. Local full checks are optional. Merge requires passing checks against current main and explicit scientific approval.</li>
+          <li><strong>Review the outputs.</strong> Examine the generated definitions, figures, reports, interaction records, and original inputs. Exclude material you cannot share with the working group, credentials, and unnecessary personal information.</li>
+          <li><strong>Submit the unchanged ZIP.</strong> Vetted CIVITA working group members follow the <a href="https://github.com/civita-network/civita-geometry-contributions/blob/b0de4796cdb0d1f35073a9edb30830481866a051/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Geometry submission instructions</a> to open a pull request in the <a href="https://github.com/civita-network/civita-geometry-contributions" target="_blank" rel="noopener noreferrer">private Geometry archive</a>. All authorized repository members can inspect and download submitted packages.</li>
+          <li><strong>Wait for archival.</strong> GitHub Actions reports administrative validation results. A designated CIVITA maintainer verifies the submission and merges it to acknowledge receipt and archival. Scientific review and approval follow a separate process.</li>
         </ol>
+        <textarea id="geometry-submission-prompt" aria-label="Submission prompt" readonly hidden># Submit a CIVITA Geometry ZIP
+
+Use this prompt with a coding agent that has access to the completed Geometry Authoring Skill ZIP and the researcher's GitHub session.
+
+1. Locate the supplied ZIP. Read the current [private archive contribution instructions](https://github.com/civita-network/civita-geometry-contributions/blob/main/CONTRIBUTING.md). Verify the authenticated account has authorized submission access and can create a dedicated branch and PR. Stop if access cannot be verified.
+2. Inspect the ZIP without executing its contents. Apply the repository's archive checks and verify that `geometry.json`, `geometry.tex`, `INTERACTION.md`, and `REPORT.md` are readable files at the archive root. Report problems without editing the ZIP.
+3. Fetch current authoritative `main` and prepare a dedicated branch. Choose a unique lowercase filename using `&lt;lastname&gt;_&lt;YYYY&gt;_&lt;MM&gt;_&lt;DD&gt;_&lt;n&gt;_&lt;geometry_name&gt;.zip`, where `n` is a positive sequence number. Check for collisions on current `main`. Every revision uses a new filename.
+4. Copy the original ZIP under `submissions/` with the selected filename. Compare SHA-256 checksums of the original and copied bytes. Verify that the branch diff adds exactly that file.
+5. Present the repository, branch, proposed filename, checksum, and file changes. Explain that all authorized CIVITA working group members and maintainers may inspect and download the complete package. Ask the researcher to review the archive and confirm their authority to share its contents. Obtain explicit authorization before pushing the ZIP or opening the PR.
+6. Push the authorized branch and open a ready-for-review PR to `civita-network/civita-geometry-contributions:main`. Follow the current repository instructions. Leave merging to a designated CIVITA maintainer.
+7. Monitor the automated administrative result and the designated maintainer’s merge. Report the PR URL, archive path, SHA-256, and merge commit when available. Verify the archived bytes against the original checksum. Report any failed checks or access limitations. An administrative merge acknowledges receipt and archival. Scientific review, identifier allocation, and integration are separate. Make no changes to `civita-schema`.
+</textarea>
+        <p id="geometry-prompt-status" role="status"></p>
         <p class="geometry-references">
           <a href="https://github.com/civita-network/civita-schema/blob/main/geometry_library.json" target="_blank" rel="noopener noreferrer">Geometry Library</a>
           <a href="https://github.com/civita-network/civita-schema/blob/main/standard_geometry_library.json" target="_blank" rel="noopener noreferrer">Standardized Geometry Library</a>
@@ -1598,7 +1612,8 @@
       </div>
       <div class="geometry-controls">
         <button class="button" type="submit">Close</button>
-        <a class="button geometry-primary" id="geometry-skill-download" href="https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.3.0.zip" download="civita-geometry-authoring-v0.3.0.zip" target="_blank" rel="noopener noreferrer">Download Skill ZIP</a>
+        <button class="button" type="button" id="geometry-prompt-copy">Copy Submission Prompt</button>
+        <a class="button geometry-primary" id="geometry-skill-download" href="https://raw.githubusercontent.com/civita-network/civita-skills/6e20fe54b354fa3a72d71e20de6c1d67c59b6493/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.4.0.zip" download="civita-geometry-authoring-v0.4.0.zip" target="_blank" rel="noopener noreferrer">Download Skill ZIP</a>
       </div>
     </form>
   </dialog>

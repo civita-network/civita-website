@@ -14,12 +14,12 @@ export default function ContributePage() {
   return (
     <div className="space-y-5">
       <SectionHeading as="h1" title="Contribute" description={description} />
-      <p>Geometry Library candidates are submitted through GitHub pull requests. Contributions require scientific review and maintainer approval.</p>
+      <p>Vetted CIVITA working group members submit Geometry ZIPs by pull request in the private Geometry archive. GitHub Actions checks submissions, and a designated maintainer verifies and merges them for archival. Scientific approval is separate.</p>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
-        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-schema/blob/2c609bc4bc853af8501a17649123315b44376be1/CONTRIBUTING.md">
+        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-geometry-contributions/blob/b0de4796cdb0d1f35073a9edb30830481866a051/CONTRIBUTING.md">
           Geometry contribution guide
         </a>
-        <a className="underline underline-offset-4" href="https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.3.0.zip" download="civita-geometry-authoring-v0.3.0.zip">
+        <a className="underline underline-offset-4" href="https://raw.githubusercontent.com/civita-network/civita-skills/6e20fe54b354fa3a72d71e20de6c1d67c59b6493/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.4.0.zip" download="civita-geometry-authoring-v0.4.0.zip">
           Download Geometry Authoring Skill
         </a>
       </div>
