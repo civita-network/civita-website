@@ -39,7 +39,7 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 const schema = "https://github.com/civita-network/civita-schema";
-const contributionGuide = `${schema}/blob/1987f310007f541e1e30fa082f3f2c85e1222f99/CONTRIBUTING.md`;
+const contributionGuide = `${schema}/blob/d9121a30292362960f8da0063e9a4124877c72f4/CONTRIBUTING.md`;
 const skillVersion = "0.3.0";
 const skillFile = `civita-geometry-authoring-v${skillVersion}.zip`;
 const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/${skillFile}`;
@@ -70,9 +70,9 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
           <li><strong>Check existing definitions.</strong> Compare your geometry with the generic and standardized libraries. If an existing entry represents it, use that entry and its parameters.</li>
           <li><strong>Develop the scientific definition.</strong> For a new generic geometry, define its parameters, units, bounds, coordinate conventions, constraints, assumptions, and associated figure.</li>
           <li><strong>Review and approve the definition.</strong> Explicitly confirm the scientific definition before final files are produced. Review and confirm any later scientific changes.</li>
-          <li><strong>Generate and validate.</strong> Have the skill produce the candidate JSON and figure files, run available official validations, and record results and any checks it could not run.</li>
+          <li><strong>Generate and validate.</strong> Have the skill produce the candidate JSON and figure files, use the bundled specifications and official candidate validators, and check the figure separately. Record the specification revision, results, and any unperformed checks.</li>
           <li><strong>Review the outputs.</strong> Examine the generated definitions, figures, reports, interaction records, and original inputs. Remove confidential, unauthorized, or unnecessary personal information from anything you plan to share publicly.</li>
-          <li><strong>Contribute through GitHub.</strong> Fork <code>civita-network/civita-schema</code> and follow its <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry contribution guide</a> to open a public pull request with the required unpacked files and a shareable summary. Keep the working ZIP, complete interaction transcript, and private inputs out of the pull request. Scientific approval is required before acceptance.</li>
+          <li><strong>Contribute through GitHub.</strong> Fork <code>civita-network/civita-schema</code> and follow its <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry contribution guide</a> to open a public draft pull request with the required unpacked files and authorized verification and provenance summaries. Keep the working ZIP, complete interaction transcript, and private inputs out of the public branch and pull request. GitHub Actions runs the full repository checks automatically, including after corrections. Local full checks are optional. Merge requires passing checks against current main and explicit scientific approval.</li>
         </ol>
         <p class="geometry-references">
           <a href="${schema}/blob/main/geometry_library.json" target="_blank" rel="noopener noreferrer">Geometry Library</a>
