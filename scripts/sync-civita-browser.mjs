@@ -39,7 +39,7 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 const schema = "https://github.com/civita-network/civita-schema";
-const contributionGuide = `${schema}/blob/d9121a30292362960f8da0063e9a4124877c72f4/CONTRIBUTING.md`;
+const contributionGuide = `${schema}/blob/2c609bc4bc853af8501a17649123315b44376be1/CONTRIBUTING.md`;
 const skillVersion = "0.3.0";
 const skillFile = `civita-geometry-authoring-v${skillVersion}.zip`;
 const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/2089b24d5a978a67af407ed29a5ac6ee650e1a51/skills/geometry-authoring/distribution/${skillFile}`;
