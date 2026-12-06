@@ -110,15 +110,6 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
             <p>Under GitHub Free, CIVITA applies submission and merge restrictions procedurally. A designated CIVITA maintainer independently verifies the exact submitted commit against current authoritative <code>main</code> with trusted validation code before manually merging. Leave the merge to the designated maintainer. A successful merge acknowledges receipt and archival of the original ZIP.</p>
           </li>
         </ol>
-        <section class="geometry-workflows" aria-labelledby="geometry-workflows-title">
-          <h3 id="geometry-workflows-title">CIVITA scientific contribution workflows</h3>
-          <ol>
-            <li><strong>Scientific Resource Submission</strong> is operational for generic Geometry contributions.</li>
-            <li><strong>Scientific Resource Review</strong> is a separate development activity under Workstream 08.07.</li>
-            <li><strong>Scientific Resource Integration and Release</strong> is a separate development activity under Workstream 08.08.</li>
-          </ol>
-          <p>Automatic validation and administrative acceptance cover archival only. Scientific approval, allocation of definitive scientific identifiers, integration into the authoritative Geometry Library, and inclusion in an official CIVITA release require separate workflows.</p>
-        </section>
       </div>
       <div class="geometry-controls">
         <button class="button" type="submit">Close</button>
