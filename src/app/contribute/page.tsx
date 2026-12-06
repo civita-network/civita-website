@@ -4,7 +4,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { policyBundle, policyHref, policySource } from "@/lib/policy-pages";
 
 const description =
-  "CIVITA will accept documented experimental datasets and simulation results with model, implementation, and provenance information.";
+  "Find the currently supported CIVITA scientific contribution categories.";
 
 export const metadata: Metadata = { description };
 
@@ -14,15 +14,14 @@ export default function ContributePage() {
   return (
     <div className="space-y-5">
       <SectionHeading as="h1" title="Contribute" description={description} />
-      <p>Vetted CIVITA working group members submit one unchanged Geometry ZIP by pull request under <code>civita-geometry-contributions/submissions/</code> in the private contribution archive. GitHub Actions checks submissions, and a designated maintainer verifies and merges them for archival. Scientific review and approval, authoritative integration, and formal release follow separate workflows.</p>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
-        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-contributions/blob/main/civita-geometry-contributions/README.md">
-          Geometry contribution guide
-        </a>
-        <a className="underline underline-offset-4" href="https://raw.githubusercontent.com/civita-network/civita-skills/95b88464367cb00383552df1454ba6ff7cb83ddf/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.5.0.zip" download="civita-geometry-authoring-v0.5.0.zip">
-          Download Geometry Authoring Skill
-        </a>
-      </div>
+      <p>Contributions are currently restricted to vetted CIVITA scientific working group members.</p>
+      <section aria-labelledby="geometry-library-heading" className="space-y-3 rounded-xl border border-border p-5">
+        <h2 id="geometry-library-heading" className="text-xl font-semibold">Geometry Library</h2>
+        <p>Propose new generic geometry types using the CIVITA Geometry Authoring Skill and the Scientific Resource Submission Workflow.</p>
+        <Link className="inline-block text-primary underline underline-offset-4" href="/explore#geometry-library">
+          Open Geometry Library
+        </Link>
+      </section>
       <nav aria-label="Contribution policies" className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
         <a className="underline underline-offset-4" href={policySource(sourceRevision, "CONTRIBUTING.md")}>
           Contribution Guidelines

@@ -70,7 +70,7 @@ roster.
 
 Scientific resources are publicly available. Website account and Geometry intake routes are suspended in code. The old runtime flags cannot reactivate them. The [retained account design](docs/authentication.md) and [ZIP operations](docs/geometry-submissions.md) document the earlier implementation.
 
-The approved Geometry contribution route is public GitHub PRs to `civita-network/civita-schema`. Acceptance requires scientific review and maintainer approval. Website links follow publication of the revised workflow and skill.
+The [Generic Geometry Library](https://civita.network/explore#geometry-library) provides the **Contribute a New Geometry** dialog. Vetted CIVITA scientific working group members use the Geometry Authoring Skill to generate a contribution ZIP and submit that unchanged package to `civita-geometry-contributions/submissions/` in the [private unified contribution archive](https://github.com/civita-network/civita-contributions). Maintainer verification and merge acknowledge archival. Scientific approval, authoritative library integration, and formal release follow separate workflows.
 
 Run `node tests/e2e/website-suspension.mjs` after building with a public policy bundle. The test starts a local production server with synthetic legacy settings and blocks provider fetches.
 

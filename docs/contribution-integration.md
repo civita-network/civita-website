@@ -1,6 +1,8 @@
 # Geometry Library contributions
 
-The website provides public scientific browsing and the Geometry Authoring Skill download and submission prompt. Vetted working group members add one unchanged ZIP to `civita-geometry-contributions/submissions/` by pull request in the [private contribution archive](https://github.com/civita-network/civita-contributions/blob/main/civita-geometry-contributions/README.md). A designated maintainer verifies the administrative validation and merges for archival. Scientific review and approval, authoritative integration, and formal release follow separate workflows.
+Detailed public contributor guidance lives in **Contribute a New Geometry** in the [Generic Geometry Library](https://civita.network/explore#geometry-library). The Website owns this dialog and the standardized library guidance. Run `node scripts/sync-civita-browser.mjs <full Browser commit SHA>` to regenerate the embedded snapshot. The generator pins the immutable skill ZIP and companion prompt revisions and checks the published ZIP checksum at synchronization. The [Contribute page](https://civita.network/contribute) directs contributors to the library.
+
+Vetted working group members submit the unchanged contribution ZIP to `civita-geometry-contributions/submissions/` by pull request in the [private unified contribution archive](https://github.com/civita-network/civita-contributions). Its [manual GitHub submission guide](https://github.com/civita-network/civita-contributions/blob/main/CONTRIBUTING.md) covers the common procedure. A designated maintainer verifies the submission and merges for archival. Scientific review and approval, authoritative integration, and formal release follow separate workflows.
 
 The notes below preserve the former website intake evidence and runbook. The website no longer exposes its forms or accepts the old requests.
 

@@ -90,7 +90,7 @@
 }
 
 .geometry-action { display: none; }
-[data-resource="geometry-library"] .geometry-action { display: inline-flex; }
+[data-resource="geometry-library"] .geometry-action:not([hidden]) { display: inline-flex; }
 [data-resource="geometry-library"] .actions { align-items: flex-start; }
 
 .geometry-skill-download {
@@ -203,42 +203,38 @@
 }
 .geometry-acknowledgment input { flex: none; margin-top: .2rem; }
 
-/* Geometry Authoring Skill instructions and download. */
-#geometry-skill-dialog :is(h2, h3) { color: var(--primary); }
-#geometry-skill-dialog h3 { font-size: 1rem; }
+/* Geometry contribution guidance in the Website embed. */
+.standard-geometry-guidance { display: none; }
+[data-resource="standard-geometry-library"] .standard-geometry-guidance { display: block; }
+
+#geometry-skill-dialog { width: min(52rem, calc(100% - 1rem)); }
+#geometry-skill-dialog :is(h2, h3, h4) { color: var(--primary); }
+#geometry-skill-dialog h3 { font-size: 1.05rem; }
+#geometry-skill-dialog h4 { font-size: .9rem; }
 #geometry-skill-dialog code { overflow-wrap: anywhere; font-size: .8125rem; }
+#geometry-skill-dialog a:not(.button) { color: var(--primary); text-decoration: underline; }
+#geometry-skill-dialog a.button { text-decoration: none; }
+#geometry-skill-dialog .geometry-form-content > p { max-width: none; }
 
-.geometry-skill-zips {
-  display: grid;
-  gap: .6rem;
+.geometry-skill-steps, .geometry-workflows {
   margin: 0;
-  font-size: .875rem;
-}
-
-.geometry-skill-zips > div {
-  display: grid;
-  gap: .2rem;
-  padding: .65rem .85rem;
-  border: 1px solid var(--line);
-  border-radius: .6rem;
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
-}
-
-.geometry-skill-zips dt { font-weight: 700; color: var(--ink); }
-.geometry-skill-zips dt small { font-weight: 500; color: var(--muted); }
-.geometry-skill-zips dd { margin: 0; color: var(--muted); }
-.geometry-skill-zips dd code { display: block; }
-
-.geometry-skill-steps {
-  display: grid;
-  gap: .55rem;
-  max-width: 66ch;
-  margin: 0;
-  padding-inline-start: 1.35rem;
   font-size: .875rem;
   color: var(--muted);
 }
 
-.geometry-skill-steps strong { color: var(--ink); }
-.geometry-skill-file { margin-inline-end: auto; align-self: center; color: var(--muted); font-size: .75rem; }
-#geometry-skill-dialog .geometry-controls a.button { text-decoration: none; }
+.geometry-skill-steps {
+  display: grid;
+  gap: 1rem;
+  padding-inline-start: 1.5rem;
+}
+
+.geometry-skill-steps > li, .geometry-workflows {
+  padding-top: .8rem;
+  border-top: 1px solid var(--line);
+}
+
+.geometry-skill-steps > li::marker { font-weight: bold; color: var(--primary); }
+.geometry-skill-steps :is(p, h4, ul), .geometry-workflows :is(p, ol) { margin: .55rem 0; }
+.geometry-skill-steps ul, .geometry-workflows ol { padding-inline-start: 1.4rem; }
+.geometry-references { align-items: center; }
+#geometry-submission-prompt:not([hidden]) { display: block; width: 100%; min-height: 7rem; margin-top: .5rem; }

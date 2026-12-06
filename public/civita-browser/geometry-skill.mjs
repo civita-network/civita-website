@@ -6,8 +6,20 @@ const dialog = document.querySelector("#geometry-skill-dialog");
 
 if (trigger && typeof dialog?.showModal === "function") {
   containFocus(dialog);
-  trigger.addEventListener("click", () => dialog.showModal());
-  dialog.addEventListener("close", () => trigger.focus());
+  trigger.addEventListener("click", () => {
+    dialog.showModal();
+    dialog.querySelector(".geometry-form-content").scrollTop = 0;
+  });
+  dialog.addEventListener("close", () => {
+    const focusTarget = trigger.getClientRects().length ? trigger : document.querySelector("#refresh");
+    focusTarget?.focus();
+  });
+  dialog.querySelectorAll("[data-geometry-library]").forEach(link => {
+    link.addEventListener("click", () => dialog.close());
+  });
+  window.parent.addEventListener("hashchange", () => {
+    if (dialog.open) dialog.close();
+  });
   trigger.hidden = false;
 }
 
