@@ -1,6 +1,6 @@
 # Geometry Library contributions
 
-The website provides public scientific browsing. Geometry Library contributions are submitted exclusively through public GitHub pull requests to `civita-network/civita-schema` and require scientific review and approval. The schema contribution guide and skill preview are coordinated with the rollout.
+The website provides public scientific browsing and the Geometry Authoring Skill download and submission prompt. Vetted working group members add one unchanged ZIP to `civita-geometry-contributions/submissions/` by pull request in the [private contribution archive](https://github.com/civita-network/civita-contributions/blob/main/civita-geometry-contributions/README.md). A designated maintainer verifies the administrative validation and merges for archival. Scientific review and approval, authoritative integration, and formal release follow separate workflows.
 
 The notes below preserve the former website intake evidence and runbook. The website no longer exposes its forms or accepts the old requests.
 

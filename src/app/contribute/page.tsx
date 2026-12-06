@@ -14,12 +14,12 @@ export default function ContributePage() {
   return (
     <div className="space-y-5">
       <SectionHeading as="h1" title="Contribute" description={description} />
-      <p>Vetted CIVITA working group members submit Geometry ZIPs by pull request in the private Geometry archive. GitHub Actions checks submissions, and a designated maintainer verifies and merges them for archival. Scientific approval is separate.</p>
+      <p>Vetted CIVITA working group members submit one unchanged Geometry ZIP by pull request under <code>civita-geometry-contributions/submissions/</code> in the private contribution archive. GitHub Actions checks submissions, and a designated maintainer verifies and merges them for archival. Scientific review and approval, authoritative integration, and formal release follow separate workflows.</p>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
-        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-geometry-contributions/blob/b0de4796cdb0d1f35073a9edb30830481866a051/CONTRIBUTING.md">
+        <a className="underline underline-offset-4" href="https://github.com/civita-network/civita-contributions/blob/main/civita-geometry-contributions/README.md">
           Geometry contribution guide
         </a>
-        <a className="underline underline-offset-4" href="https://raw.githubusercontent.com/civita-network/civita-skills/6e20fe54b354fa3a72d71e20de6c1d67c59b6493/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.4.0.zip" download="civita-geometry-authoring-v0.4.0.zip">
+        <a className="underline underline-offset-4" href="https://raw.githubusercontent.com/civita-network/civita-skills/95b88464367cb00383552df1454ba6ff7cb83ddf/skills/geometry-authoring/distribution/civita-geometry-authoring-v0.5.0.zip" download="civita-geometry-authoring-v0.5.0.zip">
           Download Geometry Authoring Skill
         </a>
       </div>

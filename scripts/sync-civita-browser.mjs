@@ -39,12 +39,12 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
     </aside>`);
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 const schema = "https://github.com/civita-network/civita-schema";
-const submissionRepository = "https://github.com/civita-network/civita-geometry-contributions";
-const contributionGuide = "https://github.com/civita-network/civita-geometry-contributions/blob/b0de4796cdb0d1f35073a9edb30830481866a051/CONTRIBUTING.md";
-const skillVersion = "0.4.0";
+const submissionRepository = "https://github.com/civita-network/civita-contributions";
+const contributionGuide = "https://github.com/civita-network/civita-contributions/blob/main/civita-geometry-contributions/README.md";
+const skillVersion = "0.5.0";
 const skillFile = `civita-geometry-authoring-v${skillVersion}.zip`;
-const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/6e20fe54b354fa3a72d71e20de6c1d67c59b6493/skills/geometry-authoring/distribution/${skillFile}`;
-const promptSource = "https://raw.githubusercontent.com/civita-network/civita-skills/9f18cb6e94b860cf54c7f93d6d1c7abf502259a2/skills/geometry-authoring/SUBMISSION_PROMPT.md";
+const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/95b88464367cb00383552df1454ba6ff7cb83ddf/skills/geometry-authoring/distribution/${skillFile}`;
+const promptSource = "https://raw.githubusercontent.com/civita-network/civita-skills/a1dd3c7b64de69987b0e630e31a1c3cc5ba29488/skills/geometry-authoring/SUBMISSION_PROMPT.md";
 const promptResponse = await fetch(promptSource);
 if (!promptResponse.ok) throw new Error(`Could not retrieve the submission prompt: HTTP ${promptResponse.status}`);
 const prompt = (await promptResponse.text()).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -77,8 +77,8 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
           <li><strong>Review and approve the definition.</strong> Explicitly confirm the scientific definition before final files are produced. Review and confirm any later scientific changes.</li>
           <li><strong>Generate and validate.</strong> Have the skill produce the candidate JSON and figure files, use the bundled specifications and official candidate validators, and check the figure separately. Record the specification revision, results, and any unperformed checks.</li>
           <li><strong>Review the outputs.</strong> Examine the generated definitions, figures, reports, interaction records, and original inputs. Exclude material you cannot share with the working group, credentials, and unnecessary personal information.</li>
-          <li><strong>Submit the unchanged ZIP.</strong> Vetted CIVITA working group members follow the <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry submission instructions</a> to open a pull request in the <a href="${submissionRepository}" target="_blank" rel="noopener noreferrer">private Geometry archive</a>. All authorized repository members can inspect and download submitted packages.</li>
-          <li><strong>Wait for archival.</strong> GitHub Actions reports administrative validation results. A designated CIVITA maintainer verifies the submission and merges it to acknowledge receipt and archival. Scientific review and approval follow a separate process.</li>
+          <li><strong>Submit the unchanged ZIP.</strong> Vetted CIVITA working group members follow the <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">Geometry submission instructions</a> to add one ZIP under <code>civita-geometry-contributions/submissions/</code> by pull request in the <a href="${submissionRepository}" target="_blank" rel="noopener noreferrer">private contribution archive</a>. All authorized repository members can inspect and download submitted packages.</li>
+          <li><strong>Wait for archival.</strong> GitHub Actions reports administrative validation results. A designated CIVITA maintainer verifies the submission and merges it to acknowledge receipt and archival. Scientific review and approval, authoritative integration, and formal release follow separate workflows.</li>
         </ol>
         <textarea id="geometry-submission-prompt" aria-label="Submission prompt" readonly hidden>${prompt}</textarea>
         <p id="geometry-prompt-status" role="status"></p>
