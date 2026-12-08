@@ -84,8 +84,13 @@ function validateGeometry(files, name) {
 
   const structure = validateLibraryStructure(candidateSchema, geometry);
   if (!structure.valid) throw new ValidationError("Geometry schema " + structure.errors[0].message.slice(0, 700), "structure");
+  // Accept packages authored with either the current layout or the published v0.5.0 skill.
+  const figurePaths = [
+    "libraries/geometry/figures/generated/" + name + ".svg",
+    "figures/geometries/generated/" + name + ".svg",
+  ];
   if (geometry.geometry_type_id !== "GLOB-GEO0000" || geometry.version !== "1.0.0" ||
-    geometry.reference_system.figure.path !== "figures/geometries/generated/" + name + ".svg") {
+    !figurePaths.includes(geometry.reference_system.figure.path)) {
     throw new ValidationError("Use the skill’s provisional geometry identifier, version and figure path.", "structure");
   }
   if (knownNames.has(name)) throw new ValidationError("This geometry name already exists in the authoritative library.", "semantics");

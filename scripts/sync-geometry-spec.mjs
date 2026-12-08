@@ -7,20 +7,21 @@ if (!/^[a-f0-9]{40}$/.test(revision ?? "")) {
 }
 
 const base = `https://raw.githubusercontent.com/civita-network/civita-schema/${revision}/`;
-async function get(path) {
+async function get(path, legacyPath) {
   const response = await fetch(base + path);
+  if (response.status === 404 && legacyPath) return get(legacyPath);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
   return response.text();
 }
 
 const [schemaText, libraryText, standardText, validator, license, style] =
   await Promise.all([
-    get("geometry_library.schema.json"),
-    get("geometry_library.json"),
-    get("geometry_figure_design_standard.json"),
+    get("libraries/geometry/geometry_library.schema.json", "geometry_library.schema.json"),
+    get("libraries/geometry/geometry_library.json", "geometry_library.json"),
+    get("libraries/geometry/geometry_figure_design_standard.json", "geometry_figure_design_standard.json"),
     get("scripts/geometry_library_validation.mjs"),
     get("LICENSE"),
-    get("figures/geometries/tikz/civita_geometry_style.tex"),
+    get("libraries/geometry/figures/tikz/civita_geometry_style.tex", "figures/geometries/tikz/civita_geometry_style.tex"),
   ]);
 
 const schema = JSON.parse(schemaText);

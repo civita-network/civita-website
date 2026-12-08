@@ -29,6 +29,8 @@ after(() => browser?.close());
 async function library(t, access) {
   const page = await browser.newPage({ viewport: { width: 390, height: 850 } });
   t.after(() => page.close());
+  await page.route("https://api.github.com/repos/civita-network/civita-schema/commits/main",
+    route => route.fulfill({ json: { sha: "1".repeat(40) } }));
   await page.route("https://raw.githubusercontent.com/**", route => {
     if (!route.request().url().endsWith("/geometry_library.json")) return route.abort();
     return route.fulfill({ json: { geometries: [prism] } });

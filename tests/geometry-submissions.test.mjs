@@ -152,6 +152,16 @@ test("Check ZIP returns the same scientific checks without acknowledgment, perso
   assert.equal(persist.mock.callCount(), 0);
 });
 
+test("checks packages that use the relocated figure path", async () => {
+  const mock = mockGitHub();
+  const bytes = withGeometry(value => {
+    value.reference_system.figure.path = "libraries/geometry/figures/generated/" + value.name + ".svg";
+  });
+  const response = await handler(mock)(request(formFor(bytes), {}, true));
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal(mock.writes(), 0);
+});
+
 test("rejects an archive missing any of the four required root files", async t => {
   for (const path of ["geometry.json", "geometry.tex", "INTERACTION.md", "REPORT.md"]) {
     await t.test(path, async () => {
