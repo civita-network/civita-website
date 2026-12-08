@@ -41,11 +41,11 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 const submissionRepository = "https://github.com/civita-network/civita-contributions";
 const contributionGuide = `${submissionRepository}/blob/main/CONTRIBUTING.md`;
-const skillVersion = "0.5.0";
+const skillVersion = "0.6.0";
 const skillFile = `civita-geometry-authoring-v${skillVersion}.zip`;
-const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/95b88464367cb00383552df1454ba6ff7cb83ddf/skills/geometry-authoring/distribution/${skillFile}`;
-const skillChecksum = "74aa329e2bad490568362b53769f5225bf79ecc3173b34d168a67785b9fb0056";
-const promptSource = "https://raw.githubusercontent.com/civita-network/civita-skills/a1dd3c7b64de69987b0e630e31a1c3cc5ba29488/skills/geometry-authoring/SUBMISSION_PROMPT.md";
+const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/d920d4a14ddc72b1f247c4fe08fb457ac2c3f5f1/skills/geometry-authoring/distribution/${skillFile}`;
+const skillChecksum = "b8394c8ea461eeab34af3471faf60c2ec3ddeab44444bf8c9e7264531eb380a4";
+const promptSource = "https://raw.githubusercontent.com/civita-network/civita-skills/0375c960825c6cc221e7ebd49330d6c3ad4d7868/skills/geometry-authoring/SUBMISSION_PROMPT.md";
 const [archiveResponse, promptResponse] = await Promise.all([fetch(skillArchive), fetch(promptSource)]);
 if (!archiveResponse.ok) throw new Error(`Could not retrieve the skill ZIP: HTTP ${archiveResponse.status}`);
 if (createHash("sha256").update(Buffer.from(await archiveResponse.arrayBuffer())).digest("hex") !== skillChecksum) {

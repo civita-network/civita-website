@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const base = new URL(process.env.CIVITA_TEST_WEBSITE_URL ?? "http://127.0.0.1:3000");
 const archive = "https://github.com/civita-network/civita-contributions";
 const guide = archive + "/blob/main/CONTRIBUTING.md";
-const promptURL = "https://raw.githubusercontent.com/civita-network/civita-skills/a1dd3c7b64de69987b0e630e31a1c3cc5ba29488/skills/geometry-authoring/SUBMISSION_PROMPT.md";
+const promptURL = "https://raw.githubusercontent.com/civita-network/civita-skills/0375c960825c6cc221e7ebd49330d6c3ad4d7868/skills/geometry-authoring/SUBMISSION_PROMPT.md";
 const promptResponse = await fetch(promptURL);
 assert.ok(promptResponse.ok);
 const expectedPrompt = await promptResponse.text();
@@ -60,11 +60,11 @@ try {
   if (process.env.CIVITA_TEST_SCREENSHOTS) await page.screenshot({ path: resolve(process.env.CIVITA_TEST_SCREENSHOTS, "geometry-dialog.png") });
   const steps = dialog.locator(".geometry-skill-steps > li");
   const download = steps.nth(1).getByRole("link", { name: "Download Geometry Authoring Skill" });
-  assert.match(await download.getAttribute("href"), /95b88464367cb00383552df1454ba6ff7cb83ddf\/.*v0\.5\.0\.zip$/);
+  assert.match(await download.getAttribute("href"), /d920d4a14ddc72b1f247c4fe08fb457ac2c3f5f1\/.*v0\.6\.0\.zip$/);
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), download.click()]);
-  assert.equal(file.suggestedFilename(), "civita-geometry-authoring-v0.5.0.zip");
+  assert.equal(file.suggestedFilename(), "civita-geometry-authoring-v0.6.0.zip");
   assert.equal(createHash("sha256").update(await readFile(await file.path())).digest("hex"),
-    "74aa329e2bad490568362b53769f5225bf79ecc3173b34d168a67785b9fb0056");
+    "b8394c8ea461eeab34af3471faf60c2ec3ddeab44444bf8c9e7264531eb380a4");
   assert.equal(await steps.nth(3).getByRole("link", { name: "contact@civita.network" }).getAttribute("href"), "mailto:contact@civita.network");
   assert.equal(await steps.nth(4).getByRole("link", { name: "manual GitHub submission guide" }).getAttribute("href"), guide);
   assert.equal(await steps.nth(4).getByRole("link", { name: "civita-contributions" }).getAttribute("href"), archive);
