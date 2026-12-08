@@ -157,7 +157,9 @@ test("checks packages that use the relocated figure path", async () => {
   const bytes = withGeometry(value => {
     value.reference_system.figure.path = "libraries/geometry/figures/generated/" + value.name + ".svg";
   });
-  const response = await handler(mock)(request(formFor(bytes), {}, true));
+  const form = formFor(bytes);
+  for (const field of ["fullName", "email", "comments", "acknowledgment"]) form.delete(field);
+  const response = await handler(mock)(request(form, {}, true));
   assert.equal(response.status, 200, await response.clone().text());
   assert.equal(mock.writes(), 0);
 });
