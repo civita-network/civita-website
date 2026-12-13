@@ -1,7 +1,7 @@
 {
   "metadata": {
     "sourceUrl": "https://github.com/civita-network/civita-documentation/blob/main/working_group.tex",
-    "sourceCommitSha": "812172314c26dc2111877812e9184b5804cec053"
+    "sourceCommitSha": "a925044d285ce7e298878563f07d9d9ec77dd84b"
   },
   "members": [
     {
@@ -22,6 +22,11 @@
     {
       "name": "Ann Goodell",
       "institution": "California Polytechnic State University, San Luis Obispo",
+      "country": "United States"
+    },
+    {
+      "name": "Ayyan Iqbal",
+      "institution": "University of Illinois Urbana-Champaign",
       "country": "United States"
     },
     {
@@ -68,6 +73,11 @@
       "name": "Fabio Matta",
       "institution": "University of South Carolina",
       "country": "United States"
+    },
+    {
+      "name": "Fahad Nazi Uddin",
+      "institution": "Southern University Bangladesh",
+      "country": "Bangladesh"
     },
     {
       "name": "Gabriel Ackall",
@@ -187,6 +197,11 @@
     {
       "name": "Stephanie Paal",
       "institution": "Texas A&M University",
+      "country": "United States"
+    },
+    {
+      "name": "Vikram Tati",
+      "institution": "The University of Texas at Austin",
       "country": "United States"
     },
     {
