@@ -48,6 +48,13 @@ Direct links use the Browser's resource IDs, for example
 Selecting another resource updates the fragment and keeps Back and Forward
 available.
 
+With the website running, `node tests/e2e/reinforcement-library.mjs` checks
+the Reinforcement Library, its figures, and Bar Designations against the
+current `civita-schema` JSON. Set `CIVITA_TEST_WEBSITE_URL` to test another
+deployment. In a proxied environment, also set `CIVITA_TEST_USE_FETCH_PROXY=1`.
+If the environment cannot reach the GitHub API, set `CIVITA_TEST_SCHEMA_REVISION`
+to the current `civita-schema` `main` SHA.
+
 ## Working Group roster
 
 Maintain the authoritative roster in [`civita-documentation/working_group.tex`](https://github.com/civita-network/civita-documentation/blob/main/working_group.tex).
