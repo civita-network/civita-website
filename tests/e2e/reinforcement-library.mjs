@@ -83,6 +83,8 @@ try {
     const entry = frame.locator("#entries > details.entry").filter({ has: frame.locator(".entry-title", { hasText: parametrization.display_name }) });
     await entry.locator("> summary").click();
     const body = entry.locator("> .entry-body");
+    // The entry body is rendered by the asynchronous toggle event.
+    await body.locator(".parameter-heading").first().waitFor();
     assert.deepEqual(await body.locator(".parameter-heading .entry-title").allTextContents(), parametrization.parameters.map(({ name }) => name));
     const figures = Object.values(parametrization.reference_system.figures);
     const tabs = body.locator('[role="tab"]');
