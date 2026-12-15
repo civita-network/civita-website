@@ -50,7 +50,10 @@ available.
 
 With the website running, `node tests/e2e/reinforcement-library.mjs` checks
 the Reinforcement Library, its figures, and Bar Designations against the
-current `civita-schema` JSON. Set `CIVITA_TEST_WEBSITE_URL` to test another
+current `civita-schema` JSON. `node tests/e2e/reinforcement-components.mjs`
+checks the Experimental Database Reinforcement Components entity, its
+Reinforcement Library reference, deep link, history, and narrow layout against
+the current schema JSON. Both use the following settings. Set `CIVITA_TEST_WEBSITE_URL` to test another
 deployment. In a proxied environment, also set `CIVITA_TEST_USE_FETCH_PROXY=1`.
 If the environment cannot reach the GitHub API, set `CIVITA_TEST_SCHEMA_REVISION`
 to the current `civita-schema` `main` SHA.
