@@ -86,6 +86,17 @@ try {
     // The entry body is rendered by the asynchronous toggle event.
     await body.locator(".parameter-heading").first().waitFor();
     assert.deepEqual(await body.locator(".parameter-heading .entry-title").allTextContents(), parametrization.parameters.map(({ name }) => name));
+    // Deeply nested parameter constraints stay inside the entry and keep readable value cells.
+    const constraintLayout = await body.evaluate(entryBody => {
+      const right = entryBody.getBoundingClientRect().right;
+      const values = [...entryBody.querySelectorAll(".field-list dd")].filter(dd => dd.offsetParent);
+      return {
+        overflowing: [...entryBody.querySelectorAll("*")].filter(node => node.getBoundingClientRect().right > right + 1).length,
+        narrowest: Math.min(...values.map(dd => dd.getBoundingClientRect().width)),
+      };
+    });
+    assert.equal(constraintLayout.overflowing, 0, parametrization.display_name + " content overflows its entry");
+    assert.ok(constraintLayout.narrowest >= 64, parametrization.display_name + " has a value cell " + constraintLayout.narrowest + " px wide");
     const figures = Object.values(parametrization.reference_system.figures);
     const tabs = body.locator('[role="tab"]');
     assert.equal(await tabs.count(), figures.length > 1 ? figures.length : 0);
