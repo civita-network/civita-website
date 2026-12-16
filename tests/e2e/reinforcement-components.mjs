@@ -32,6 +32,9 @@ async function newPage(options) {
   });
   const page = await context.newPage();
   const errors = [];
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   page.on("pageerror", error => errors.push(error.message));
   return { page, errors };
 }
@@ -60,7 +63,10 @@ try {
   assert.equal(await frame.locator("#page-title").textContent(), "Reinforcement Components");
   assert.equal(await frame.locator("#navigation .resource[aria-current=page]").textContent(), "Reinforcement Components");
   const entities = await frame.locator("#tree-experimental-database .resource").allTextContents();
-  assert.equal(entities.indexOf("Reinforcement Components") + 1, entities.indexOf("Reinforcement Materials"));
+  const start = entities.indexOf("Reinforcement Components");
+  assert.deepEqual(entities.slice(start, start + 3), [
+    "Reinforcement Components", "Reinforcement Layouts", "Reinforcement Materials"
+  ]);
   const metadata = await frame.locator("#metadata").textContent();
   for (const value of ["Entity definition", "Version " + schema.metadata.version, schema.metadata.status]) assert.ok(metadata.toLowerCase().includes(value.toLowerCase()), value);
   assert.equal(await frame.locator("#description").textContent(), schema.metadata.description);
@@ -92,6 +98,46 @@ try {
   await loaded(page, frame, countText);
   assert.deepEqual(errors, []);
 
+  const layouts = new URL("/explore#reinforcement-layouts", base).href;
+  const layoutSchema = await (await fetch(schemaUrl.replace("components", "layouts"))).json();
+  await page.goto(layouts);
+  await loaded(page, frame, "5 properties");
+  assert.equal(await frame.locator("#page-title").textContent(), "Reinforcement Layouts");
+  assert.equal(await frame.locator("#description").textContent(), layoutSchema.description);
+  assert.match(await frame.locator("#metadata").textContent(), /Version 1\.0\.0.*draft/i);
+  assert.equal(await frame.locator("#source-link").getAttribute("href"),
+    "https://github.com/civita-network/civita-experimental-database-schema/blob/main/reinforcement_layouts.schema.json");
+  assert.deepEqual(await frame.locator("#entries .entry-title").allTextContents(), Object.keys(layoutSchema.properties));
+  for (const [key, field] of Object.entries(layoutSchema.properties)) {
+    const entry = frame.locator("#entries details.entry").filter({ hasText: key });
+    const badges = await entry.locator(".identifier").allTextContents();
+    assert.ok(badges.includes(key === "notes" ? "Optional" : "Required"), key);
+    assert.ok(badges.includes(field.type), key);
+    await entry.locator("> summary").click();
+    if (field.pattern) assert.ok((await entry.innerText()).includes(field.pattern));
+    if (key === "reinforcement_component_ids") {
+      await entry.locator(".nested-schema summary").click();
+      const text = await entry.innerText();
+      assert.match(text, /Min Items\s+1/);
+      assert.match(text, /Unique Items\s+true/);
+      assert.match(text, /Items\s+Type\s+string/);
+      assert.ok(text.includes("^REF[0-9]{4}$"));
+    }
+  }
+  if (!await frame.locator("#conventions-content").isVisible()) await frame.locator("#conventions > summary").click();
+  assert.match(await frame.locator("#conventions-content").innerText(), /Additional Properties\s+false/);
+  for (const name of ["Reinforcement Components", "Geometries"]) {
+    await frame.locator("#resource-links").getByRole("button", { name, exact: true }).click();
+    await frame.locator("#page-title").filter({ hasText: name }).waitFor();
+    await loaded(page, frame, /properties/);
+    await page.goBack();
+    await loaded(page, frame, "5 properties");
+    assert.equal(new URL(page.url()).hash, "#reinforcement-layouts");
+  }
+  await page.reload();
+  await loaded(page, frame, "5 properties");
+  assert.deepEqual(errors, []);
+
   // Narrow screens keep the page within the viewport.
   const narrow = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await narrow.page.goto(new URL("/explore#reinforcement-components", base).href);
@@ -99,7 +145,14 @@ try {
   const overflow = await narrow.page.frames().find(candidate => candidate.url().includes("/civita-browser/"))
     .evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, "horizontal overflow " + overflow);
+  await narrow.page.goto(layouts);
+  const mobile = frameOf(narrow.page);
+  await loaded(narrow.page, mobile, "5 properties");
+  await mobile.getByText("reinforcement_component_ids", { exact: true }).click();
+  await mobile.locator("#entries .nested-schema summary").click();
+  assert.ok(await mobile.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
   assert.deepEqual(narrow.errors, []);
+  console.log("Reinforcement Layouts passed.");
   console.log(`Reinforcement Components (${properties.length} properties, schema ${schema.metadata.version} ${schema.metadata.status}) passed.`);
 } finally {
   await browser.close();
