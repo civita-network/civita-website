@@ -114,6 +114,7 @@ try {
     assert.ok(badges.includes(key === "notes" ? "Optional" : "Required"), key);
     assert.ok(badges.includes(field.type), key);
     await entry.locator("> summary").click();
+    await entry.locator("> .entry-body").waitFor();
     if (field.pattern) assert.ok((await entry.innerText()).includes(field.pattern));
     if (key === "reinforcement_component_ids") {
       await entry.locator(".nested-schema summary").click();
@@ -153,6 +154,47 @@ try {
   assert.ok(await mobile.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
   assert.deepEqual(narrow.errors, []);
   console.log("Reinforcement Layouts passed.");
+  const specimen = await (await fetch(schemaUrl.replace("reinforcement_components", "specimens"))).json();
+  for (const width of [1440, 390]) {
+    const view = await newPage({ viewport: { width, height: 900 } });
+    const panel = frameOf(view.page);
+    await view.page.goto(new URL("/explore#specimens", base).href);
+    await loaded(view.page, panel, "9 properties");
+    assert.equal(await panel.locator("#page-title").textContent(), "Specimens");
+    assert.equal(await panel.locator("#description").textContent(), specimen.description);
+    assert.match(await panel.locator("#metadata").textContent(), /Version 1\.0\.0.*draft/i);
+    assert.equal(await panel.locator("#navigation .resource[aria-current=page]").textContent(), "Specimens");
+    assert.deepEqual(await panel.locator("#entries .entry-title").allTextContents(), Object.keys(specimen.properties));
+    for (const [key, field] of Object.entries(specimen.properties)) {
+      const row = panel.locator("#entries details.entry").filter({ has: panel.getByText(key, { exact: true }) });
+      const badge = specimen.required.includes(key) ? "Required" : key === "printing_id" ? "Conditional" : "Optional";
+      assert.ok((await row.locator(".identifier").allTextContents()).includes(badge), key);
+      await row.locator("> summary").click();
+      await row.locator("> .entry-body").waitFor();
+      const text = await row.innerText();
+      assert.ok(text.includes(field.description), key);
+      if (field.pattern) assert.ok(text.includes(field.pattern));
+      if (key === "manufacturing_method") assert.match(text, /cast[\s\S]*printed/);
+      if (key === "printing_id") assert.match(text, /Required for printed specimens and prohibited for cast specimens/);
+      if (key === "structural_form_type") {
+        await row.locator(".linked-terms summary").click();
+        await row.getByText("9 terms", { exact: true }).waitFor();
+        for (const term of "arch beam column foundation joint shell slab tie wall".split(" "))
+          assert.ok((await row.innerText()).includes(term));
+      }
+      assert.ok(await panel.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
+    }
+    for (const name of ["Material Batches", "Geometries", "Reinforcement Layouts", "Printing Variables"]) {
+      await panel.locator("#resource-links").getByRole("button", { name, exact: true }).click();
+      await panel.locator("#page-title").filter({ hasText: name }).waitFor();
+      await loaded(view.page, panel, /properties/);
+      await view.page.goBack();
+      await loaded(view.page, panel, "9 properties");
+    }
+    assert.deepEqual(view.errors, []);
+    console.log("Specimens passed at width", width);
+    await view.page.close();
+  }
   console.log(`Reinforcement Components (${properties.length} properties, schema ${schema.metadata.version} ${schema.metadata.status}) passed.`);
 } finally {
   await browser.close();
