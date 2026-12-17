@@ -54,7 +54,7 @@ current `civita-schema` JSON. `node tests/e2e/reinforcement-components.mjs`
 checks the Experimental Database Reinforcement Components entity, its
 Reinforcement Library reference, and Reinforcement Layouts membership constraints,
 Specimens manufacturing rules and structural forms, related links, deep links, history, and narrow layouts against
-the current schema JSON. Both use the following settings. Set `CIVITA_TEST_WEBSITE_URL` to test another
+the current schema JSON. `node tests/e2e/tests-entity.mjs` checks the draft Tests entity, its 14 properties, nested conditioning stages, units, development notices, the Test Types and Conditioning Types vocabularies including their empty state, deep links, history and narrow layouts against the current schema JSON. All three use the following settings. Set `CIVITA_TEST_WEBSITE_URL` to test another
 deployment. In a proxied environment, also set `CIVITA_TEST_USE_FETCH_PROXY=1`.
 If the environment cannot reach the GitHub API, set `CIVITA_TEST_SCHEMA_REVISION`
 to the current `civita-schema` `main` SHA.
