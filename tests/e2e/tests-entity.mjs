@@ -1,5 +1,6 @@
 // Run against a production build or the public Website with Playwright and Chromium.
-// Expected properties, units and vocabulary contents are read from the authoritative Experimental Database JSON.
+// Expected properties and units are read from the authoritative Experimental Database JSON. Test Types and Conditioning
+// Types are not public Browser resources until approved and authorized (CIVITA-ADR-EDB-0012 publication clarification).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -12,10 +13,7 @@ const pinnedRevision = process.env.CIVITA_TEST_SCHEMA_REVISION;
 const fetchJson = async path => (await fetch(raw + path)).json();
 
 const schema = await fetchJson("tests.schema.json");
-const vocabularies = {
-  test_types: await fetchJson("concrete-experimental-database-vocab/test_types.json"),
-  conditioning_types: await fetchJson("concrete-experimental-database-vocab/conditioning_types.json")
-};
+const unpublished = [["test_types", "Test Types"], ["conditioning_types", "Conditioning Types"]];
 const properties = Object.keys(schema.properties);
 const stage = schema.properties.conditioning_history.items.properties;
 assert.equal(properties.length, 14);
@@ -60,7 +58,6 @@ async function loaded(page, frame, pattern) {
   assert.equal(await frame.locator("#status-box.error").count(), 0, await frame.locator("#status-message").textContent());
 }
 
-const terms = count => count + (count === 1 ? " term" : " terms");
 
 try {
   for (const width of [1440, 390]) {
@@ -79,6 +76,8 @@ try {
     const start = entities.indexOf("Specimens");
     assert.deepEqual(entities.slice(start, start + 2), ["Specimens", "Tests"]);
     for (const legacy of ["Test Types Library", "Curing Conditions", "Observed Mechanisms"]) assert.equal(entities.includes(legacy), false);
+    const navigation = await frame.locator("#navigation").textContent();
+    for (const [, label] of unpublished) assert.equal(navigation.includes(label), false, label);
     await frame.locator("#tree-experimental-database .resource", { hasText: /^Tests$/ }).click();
     await loaded(page, frame, "14 properties");
     assert.equal(new URL(page.url()).hash, "#tests");
@@ -90,7 +89,8 @@ try {
     assert.equal(await frame.locator("#description").textContent(), schema.metadata.description);
     const notice = await frame.locator("#notice").textContent();
     assert.ok(await frame.locator("#notice").isVisible());
-    for (const phrase of ["approved", "progressive scientific development", "ingestion is not available", "not a formal release"]) {
+    for (const phrase of ["approved", "progressive scientific development", "ingestion is not available",
+      "published separately after their scientific approval", "not a formal release"]) {
       assert.ok(notice.includes(phrase), phrase);
     }
     assert.deepEqual(await frame.locator("#entries > details.entry .entry-title").allTextContents(), properties);
@@ -103,11 +103,13 @@ try {
       if (unit) assert.ok(badges.includes(unit), key);
     }
 
-    // Controlled vocabulary of test_type, resolved from the authoritative file.
+    // The vocabulary reference links to the authoritative repository file, not to a Browser resource.
     const testType = entry(frame, frame.locator("#entries"), "test_type");
     await testType.locator("> summary").click();
-    await testType.locator(".linked-terms summary").click();
-    await testType.getByText(terms(vocabularies.test_types.entries.length), { exact: true }).waitFor();
+    const reference = testType.locator("a", { hasText: schema.properties.test_type["x-civita-vocabulary"] });
+    await reference.waitFor();
+    assert.match(await reference.getAttribute("href"), /^https:\/\/github\.com\/civita-network\/civita-experimental-database-schema\/blob\//);
+    assert.equal(await testType.locator(".linked-terms").count(), 0);
 
     // Nested conditioning stages with units and constraints.
     const history = entry(frame, frame.locator("#entries"), "conditioning_history");
@@ -128,32 +130,31 @@ try {
     assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
     await screenshot(page, `tests-entity-${width}`);
 
-    // Related vocabularies, empty-state notices and history.
-    for (const [id, label] of [["test_types", "Test Types"], ["conditioning_types", "Conditioning Types"]]) {
-      await frame.locator("#resource-links").getByRole("button", { name: label, exact: true }).click();
-      const count = vocabularies[id].entries.length;
-      await loaded(page, frame, terms(count));
-      assert.equal(new URL(page.url()).hash, "#" + id);
-      assert.equal(await frame.locator("#notice").isVisible(), count === 0, id);
-      if (count === 0) assert.equal(await frame.locator("#empty").isVisible(), true);
-      assert.equal(await frame.locator("#entries details.entry").count(), count);
-      await screenshot(page, `${id}-${width}`);
-      await page.goBack();
-      await loaded(page, frame, "14 properties");
-    }
+    // Related resources contain only published resources.
+    const related = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Related resources" });
+    assert.deepEqual(await related.locator("button").allTextContents(), ["Specimens"]);
+    await related.getByRole("button", { name: "Specimens", exact: true }).click();
+    await loaded(page, frame, /properties/);
+    assert.equal(new URL(page.url()).hash, "#specimens");
+    await page.goBack();
+    await loaded(page, frame, "14 properties");
 
-    // Direct links.
-    for (const [hash, pattern] of [["tests", "14 properties"], ["test_types", terms(vocabularies.test_types.entries.length)],
-      ["conditioning_types", terms(vocabularies.conditioning_types.entries.length)]]) {
+    // Direct links: Tests resolves; previous vocabulary links fall back like any unknown resource.
+    for (const [hash] of unpublished) {
       await page.goto(new URL("/explore#" + hash, base).href);
-      await loaded(page, frame, pattern);
+      await frame.locator("#page-title").filter({ hasText: /^Geometry Library$/ }).waitFor({ timeout: 30000 });
+      await loaded(page, frame, /./);
+      assert.equal(await frame.locator("#entries details.entry").filter({ hasText: /^(Test|Conditioning) Types$/ }).count(), 0);
+      await screenshot(page, `${hash}-${width}`);
     }
+    await page.goto(new URL("/explore#tests", base).href);
+    await loaded(page, frame, "14 properties");
     assert.deepEqual(view.errors, []);
     console.log("Tests entity passed at width", width);
     await page.close();
   }
   console.log(`Tests (${properties.length} properties, schema ${schema.metadata.version} ${schema.metadata.status}; ` +
-    `${vocabularies.test_types.entries.length} test types, ${vocabularies.conditioning_types.entries.length} conditioning types) passed.`);
+    "Test Types and Conditioning Types unpublished) passed.");
 } finally {
   await browser.close();
 }
