@@ -224,7 +224,7 @@ test("the Geometry Authoring Skill control opens instructions before the officia
   await skill.waitFor();
   assert.equal(downloads.length, 0);
   for (const text of ["civita-geometry-authoring-v0.2.0.zip", "civita_geometry_<geometry_name>.zip", "ChatGPT or Claude",
-    "sketch, technical drawing", "Standardized Geometry Library", "explicitly confirm", "INTERACTION.md", "REPORT.md",
+    "sketch, technical drawing", "Geometry Standards", "explicitly confirm", "INTERACTION.md", "REPORT.md",
     "remove confidential or unauthorized information", "Suggest New Geometry"]) {
     assert.ok((await skill.innerText()).includes(text), text);
   }

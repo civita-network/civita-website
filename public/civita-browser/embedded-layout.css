@@ -204,8 +204,8 @@
 .geometry-acknowledgment input { flex: none; margin-top: .2rem; }
 
 /* Geometry contribution guidance in the Website embed. */
-.standard-geometry-guidance { display: none; }
-[data-resource="standard-geometry-library"] .standard-geometry-guidance { display: block; }
+.geometry-standards-guidance { display: none; }
+[data-resource="geometry-standards"] .geometry-standards-guidance { display: block; }
 
 #geometry-skill-dialog { width: min(52rem, calc(100% - 1rem)); }
 #geometry-skill-dialog :is(h2, h3, h4) { color: var(--primary); }

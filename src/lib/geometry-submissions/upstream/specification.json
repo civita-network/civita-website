@@ -1,5 +1,5 @@
 {
-  "revision": "78d6ffdaebdac7e3896edf489207938094a579ac",
+  "revision": "f4572f48e251ed058ea20d4fd5b1617f9359a503",
   "schemaVersion": "1.0.0",
   "libraryVersion": "1.0.0",
   "figureStandardVersion": "1.0.0",
@@ -22,7 +22,8 @@
     "notched_prism",
     "dogbone",
     "ell_shape",
-    "notched_cylinder"
+    "notched_cylinder",
+    "i_section_prism"
   ],
   "sharedStyleSha256": "e37a9da3a82c7c8c5b90fc5a074a0d56af1624015ce58494deb72859a151b205"
 }

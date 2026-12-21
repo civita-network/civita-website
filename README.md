@@ -44,7 +44,7 @@ build-time dependency on the Browser repository. Test the original
 standalone HTML as part of each Browser update.
 
 Direct links use the Browser's resource IDs, for example
-`/explore#standard-geometry-library` or `/explore#material-batches`.
+`/explore#geometry-standards` or `/explore#material-batches`.
 Selecting another resource updates the fragment and keeps Back and Forward
 available.
 

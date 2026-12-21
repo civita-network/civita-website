@@ -54,7 +54,7 @@ if (createHash("sha256").update(Buffer.from(await archiveResponse.arrayBuffer())
 if (!promptResponse.ok) throw new Error(`Could not retrieve the submission prompt: HTTP ${promptResponse.status}`);
 const prompt = (await promptResponse.text()).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 embedded = replaceOnce(embedded, '        <p class="description" id="description"></p>', `        <p class="description" id="description"></p>
-        <p class="description standard-geometry-guidance">The Standardized Geometry Library represents externally standardized geometric configurations based on existing generic geometry definitions. The current CIVITA Geometry Authoring Skill supports the preparation and submission of new generic geometry types. A dedicated authoring and contribution workflow for standardized geometries has yet to be established.</p>`);
+        <p class="description geometry-standards-guidance">Geometry Standards is a controlled vocabulary of externally designated geometric configurations, each represented by exactly one existing generic geometry definition. The current CIVITA Geometry Authoring Skill supports the preparation and submission of new generic geometry types. A dedicated authoring and contribution workflow for geometry standards has yet to be established.</p>`);
 embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <button class="button geometry-action" id="geometry-skill-open" type="button" aria-haspopup="dialog" aria-controls="geometry-skill-dialog" hidden>Contribute a New Geometry</button>
             <button class="button" id="refresh" type="button">Refresh</button>`);
 embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog" aria-labelledby="geometry-skill-title" aria-describedby="geometry-skill-summary">
@@ -65,7 +65,7 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
         <ol class="geometry-skill-steps">
           <li>
             <h3>Check existing geometries</h3>
-            <p>The <a href="/explore#geometry-library" target="_parent" data-geometry-library>Generic Geometry Library</a> defines geometry types, independent parameters, coordinate conventions, and geometric constraints. The <a href="/explore#standard-geometry-library" target="_parent" data-geometry-library>Standardized Geometry Library</a> represents externally designated configurations based on those definitions. Inspect both libraries and propose a new generic geometry only when existing parametrized definitions cannot adequately represent your configuration.</p>
+            <p>The <a href="/explore#geometry-library" target="_parent" data-geometry-library>Generic Geometry Library</a> defines geometry types, independent parameters, coordinate conventions, and geometric constraints. The <a href="/explore#geometry-standards" target="_parent" data-geometry-library>Geometry Standards</a> vocabulary maps externally designated configurations, such as AASHTO beams, to those definitions. Inspect both resources and propose a new generic geometry only when existing parametrized definitions cannot adequately represent your configuration.</p>
           </li>
           <li>
             <h3>Prepare the Geometry contribution</h3>

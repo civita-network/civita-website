@@ -98,9 +98,9 @@ try {
   await dialog.waitFor({ state: "hidden" });
   assert.equal(new URL(page.url()).hash, "#geometry-library");
   await trigger.click();
-  await steps.nth(0).getByRole("link", { name: "Standardized Geometry Library" }).click();
-  await page.waitForURL("**#standard-geometry-library");
-  await frame.getByText(/dedicated authoring and contribution workflow for standardized geometries/).waitFor();
+  await steps.nth(0).getByRole("link", { name: "Geometry Standards", exact: true }).click();
+  await page.waitForURL("**#geometry-standards");
+  await frame.getByText(/dedicated authoring and contribution workflow for geometry standards/).waitFor();
   assert.equal(await frame.locator(".geometry-action:visible").count(), 0);
   await dialog.waitFor({ state: "hidden" });
 
