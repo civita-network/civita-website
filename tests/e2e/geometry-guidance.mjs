@@ -60,11 +60,11 @@ try {
   if (process.env.CIVITA_TEST_SCREENSHOTS) await page.screenshot({ path: resolve(process.env.CIVITA_TEST_SCREENSHOTS, "geometry-dialog.png") });
   const steps = dialog.locator(".geometry-skill-steps > li");
   const download = steps.nth(1).getByRole("link", { name: "Download Geometry Authoring Skill" });
-  assert.match(await download.getAttribute("href"), /d920d4a14ddc72b1f247c4fe08fb457ac2c3f5f1\/.*v0\.6\.0\.zip$/);
+  assert.match(await download.getAttribute("href"), /75eea9ec9ff3035b23395ab683104ce3d1d004b1\/.*v0\.7\.0\.zip$/);
   const [file] = await Promise.all([page.waitForEvent("download", { timeout: 15000 }), download.click()]);
-  assert.equal(file.suggestedFilename(), "civita-geometry-authoring-v0.6.0.zip");
+  assert.equal(file.suggestedFilename(), "civita-geometry-authoring-v0.7.0.zip");
   assert.equal(createHash("sha256").update(await readFile(await file.path())).digest("hex"),
-    "b8394c8ea461eeab34af3471faf60c2ec3ddeab44444bf8c9e7264531eb380a4");
+    "1b1542e47003ef18150567beef8af9b698f273ab07a3fe96b9a0967d4f178bf3");
   assert.equal(await steps.nth(3).getByRole("link", { name: "contact@civita.network" }).getAttribute("href"), "mailto:contact@civita.network");
   assert.equal(await steps.nth(4).getByRole("link", { name: "manual GitHub submission guide" }).getAttribute("href"), guide);
   assert.equal(await steps.nth(4).getByRole("link", { name: "civita-contributions" }).getAttribute("href"), archive);

@@ -41,10 +41,10 @@ embedded = replaceOnce(embedded, '    <nav class="sidebar" id="navigation" aria-
 embedded = replaceOnce(embedded, '    selectResource(routes.get(initialResource));', '');
 const submissionRepository = "https://github.com/civita-network/civita-contributions";
 const contributionGuide = `${submissionRepository}/blob/main/CONTRIBUTING.md`;
-const skillVersion = "0.6.0";
+const skillVersion = "0.7.0";
 const skillFile = `civita-geometry-authoring-v${skillVersion}.zip`;
-const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/d920d4a14ddc72b1f247c4fe08fb457ac2c3f5f1/skills/geometry-authoring/distribution/${skillFile}`;
-const skillChecksum = "b8394c8ea461eeab34af3471faf60c2ec3ddeab44444bf8c9e7264531eb380a4";
+const skillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/75eea9ec9ff3035b23395ab683104ce3d1d004b1/skills/geometry-authoring/distribution/${skillFile}`;
+const skillChecksum = "1b1542e47003ef18150567beef8af9b698f273ab07a3fe96b9a0967d4f178bf3";
 const promptSource = "https://raw.githubusercontent.com/civita-network/civita-skills/0375c960825c6cc221e7ebd49330d6c3ad4d7868/skills/geometry-authoring/SUBMISSION_PROMPT.md";
 const [archiveResponse, promptResponse] = await Promise.all([fetch(skillArchive), fetch(promptSource)]);
 if (!archiveResponse.ok) throw new Error(`Could not retrieve the skill ZIP: HTTP ${archiveResponse.status}`);
