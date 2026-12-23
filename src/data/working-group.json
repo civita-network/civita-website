@@ -1,7 +1,7 @@
 {
   "metadata": {
     "sourceUrl": "https://github.com/civita-network/civita-documentation/blob/main/working_group.tex",
-    "sourceCommitSha": "a925044d285ce7e298878563f07d9d9ec77dd84b"
+    "sourceCommitSha": "a99806bed99b7d4707f2c29a0b9849a30eb4a3c9"
   },
   "members": [
     {
@@ -25,6 +25,11 @@
       "country": "United States"
     },
     {
+      "name": "Antonio Cibelli",
+      "institution": "University of Naples Federico II",
+      "country": "Italy"
+    },
+    {
       "name": "Ayyan Iqbal",
       "institution": "University of Illinois Urbana-Champaign",
       "country": "United States"
@@ -35,12 +40,7 @@
       "country": "United States"
     },
     {
-      "name": "Antonio Cibelli",
-      "institution": "University of Naples Federico II",
-      "country": "Italy"
-    },
-    {
-      "name": "Constantino Menna",
+      "name": "Costantino Menna",
       "institution": "University of Naples Federico II",
       "country": "Italy"
     },
@@ -97,10 +97,10 @@
     {
       "name": "Imad Abuneim",
       "institution": "The University of Texas at Austin",
-      "country": "Italy"
+      "country": "United States"
     },
     {
-      "name": "Jan Cervenka",
+      "name": "Jan Červenka",
       "institution": "Červenka Consulting",
       "country": "Czechia"
     },
@@ -125,7 +125,7 @@
       "country": "United States"
     },
     {
-      "name": "Jorg Unger",
+      "name": "Jörg Unger",
       "institution": "Federal Institute for Materials Research and Testing (BAM)",
       "country": "Germany"
     },
@@ -175,7 +175,7 @@
       "country": "United States"
     },
     {
-      "name": "Nick Sonnentang",
+      "name": "Nick Sonnentag",
       "institution": "Sunnyday Technologies",
       "country": "United States"
     },
