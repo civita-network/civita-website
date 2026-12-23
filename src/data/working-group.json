@@ -1,7 +1,7 @@
 {
   "metadata": {
     "sourceUrl": "https://github.com/civita-network/civita-documentation/blob/main/working_group.tex",
-    "sourceCommitSha": "a99806bed99b7d4707f2c29a0b9849a30eb4a3c9"
+    "sourceCommitSha": "ba16013689b9df2042499658374bf90d4275e35e"
   },
   "members": [
     {
@@ -153,6 +153,11 @@
       "name": "Maria Juenger",
       "institution": "The University of Texas at Austin",
       "country": "United States"
+    },
+    {
+      "name": "Maryam Aljamrah",
+      "institution": "Hashemite University",
+      "country": "Jordan"
     },
     {
       "name": "Matthew Soltani",
