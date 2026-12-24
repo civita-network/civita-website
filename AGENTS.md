@@ -1,6 +1,6 @@
 # CIVITA instructions for Codex
 
-At session start, read `civita-project-management/AGENT_DEVELOPMENT_POLICY.md` and follow the current CIVITA Agent Development Policy (v1.2, CIVITA-ADR-0009). Resolve it from the CIVITA workspace root, normally `%USERPROFILE%\Documents\CIVITA` on Windows, or from the latest GitHub revision of the project-management repository. If the policy cannot be located, report the missing reference before editing.
+At session start, read and follow the current CIVITA Agent Development Policy. Its authoritative text is [`AGENT_DEVELOPMENT_POLICY.md`](https://github.com/civita-network/civita-project-management/blob/main/AGENT_DEVELOPMENT_POLICY.md) on GitHub `main` of `civita-network/civita-project-management`; always apply its latest revision, not a version recorded elsewhere. A local `civita-project-management` checkout in the CIVITA workspace, normally `%USERPROFILE%\Documents\CIVITA` on Windows, is a working copy: use it only after bringing it up to date with GitHub `main`. If the policy cannot be located, report the missing reference before editing.
 
 - GitHub `main` is the authoritative development baseline. Local checkouts and remote environments are working copies. Before implementation, fetch the latest `main` and preserve any staged, unstaged, untracked, or otherwise unpublished work.
 - Read applicable repository instructions.
