@@ -20,7 +20,7 @@ const fetchJson = async path => {
   return response.json();
 };
 
-// Published resources before the reorganization (Browser 2e361c4); every one remains reachable at its fragment.
+// Published resources before the reorganization (Browser 2e361c4), and Test Types; every one is reachable at its fragment.
 const published = {
   "geometry-library": "Geometry Library", "reinforcement-library": "Reinforcement Library",
   "bar-designations": "Bar Designations", "geometry-standards": "Geometry Standards",
@@ -35,8 +35,10 @@ const published = {
   "reinforcement-components": "Reinforcement Components", "printing-variables": "Printing Variables",
   "specimens": "Specimens", "structural_form_types": "Structural Form Types", "tests": "Tests",
   "boundary-interfaces": "Boundary Interfaces",
+  // Published with its first approved definition (CIVITA-ADR-EDB-0015).
+  "test_types": "Test Types",
 };
-const unpublished = ["test_types", "conditioning_types", "boundary_interface_types", "test_types_library", "unknown-resource"];
+const unpublished = ["conditioning_types", "boundary_interface_types", "test_types_library", "unknown-resource"];
 
 // BR-ORG-12: the root entity, then the children array of database_hierarchy.json.
 const hierarchy = await fetchJson("database_hierarchy.json");
@@ -55,7 +57,7 @@ assert.equal(entities.length, Object.keys(entityLabels).length);
 // Vocabulary file name → Browser label of the published Experimental Database vocabularies.
 const vocabularyIds = Object.fromEntries(["source-types", "materials_class", "cement_types", "fly_ash_classes", "aggregate_types",
   "superplasticizer_types", "water_reducer_types", "air_entrainment_types", "rheology_modifier_types",
-  "hydration_accelerator_types", "fiber_types", "reinforcement_material_types", "structural_form_types"]
+  "hydration_accelerator_types", "fiber_types", "reinforcement_material_types", "structural_form_types", "test_types"]
   .map(id => [id === "source-types" ? "source_types" : id, published[id]]));
 function references(value, found = []) {
   if (Array.isArray(value)) value.forEach(item => references(item, found));

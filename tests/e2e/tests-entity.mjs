@@ -1,6 +1,7 @@
 // Run against a production build or the public Website with Playwright and Chromium.
-// Expected properties and units are read from the authoritative Experimental Database JSON. Test Types and Conditioning
-// Types are not public Browser resources until approved and authorized (CIVITA-ADR-EDB-0012 publication clarification).
+// Expected properties, units, test types and standards are read from the authoritative Experimental Database JSON. Test
+// Types is published with its first approved definition (CIVITA-ADR-EDB-0015); Conditioning Types is not a public Browser
+// resource until approved and authorized (CIVITA-ADR-EDB-0012 publication clarification).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -13,7 +14,10 @@ const pinnedRevision = process.env.CIVITA_TEST_SCHEMA_REVISION;
 const fetchJson = async path => (await fetch(raw + path)).json();
 
 const schema = await fetchJson("tests.schema.json");
-const unpublished = [["test_types", "Test Types"], ["conditioning_types", "Conditioning Types"]];
+const testTypes = (await fetchJson("concrete-experimental-database-vocab/test_types.json")).entries;
+const documentationRaw = "https://raw.githubusercontent.com/civita-network/civita-documentation/main/";
+const unpublished = [["conditioning_types", "Conditioning Types"]];
+assert.ok(testTypes.length >= 1);
 const properties = Object.keys(schema.properties);
 const stage = schema.properties.conditioning_history.items.properties;
 assert.equal(properties.length, 14);
@@ -90,8 +94,9 @@ try {
     assert.equal(await frame.locator("#description").textContent(), schema.metadata.description);
     const notice = await frame.locator("#notice").textContent();
     assert.ok(await frame.locator("#notice").isVisible());
-    for (const phrase of ["approved", "progressive scientific development", "ingestion is not available",
-      "published separately after their scientific approval", "not a formal release"]) {
+    for (const phrase of ["approved", "progressive scientific development", "unconfined_compression (CIVITA-ADR-EDB-0015)",
+      "validated locally against the schema", "experimental record ingestion are not yet available",
+      "published separately after its scientific approval", "not a formal release"]) {
       assert.ok(notice.includes(phrase), phrase);
     }
     assert.deepEqual(await frame.locator("#entries > details.entry .entry-title").allTextContents(), properties);
@@ -104,13 +109,17 @@ try {
       if (unit) assert.ok(badges.includes(unit), key);
     }
 
-    // The vocabulary reference links to the authoritative repository file, not to a Browser resource.
+    // The vocabulary reference links to the authoritative repository file and lists the approved test types.
     const testType = entry(frame, frame.locator("#entries"), "test_type");
     await testType.locator("> summary").click();
     const reference = testType.locator("a", { hasText: schema.properties.test_type["x-civita-vocabulary"] });
     await reference.waitFor();
     assert.match(await reference.getAttribute("href"), /^https:\/\/github\.com\/civita-network\/civita-experimental-database-schema\/blob\//);
-    assert.equal(await testType.locator(".linked-terms").count(), 0);
+    assert.equal((await testType.textContent()).includes("no value is admissible"), false);
+    const terms = testType.locator(".linked-terms");
+    await terms.locator("> summary").click();
+    await terms.locator("li").first().waitFor();
+    assert.deepEqual(await terms.locator("li").allTextContents(), testTypes.map(({ term }) => term));
 
     // Nested conditioning stages with units and constraints.
     const history = entry(frame, frame.locator("#entries"), "conditioning_history");
@@ -131,9 +140,11 @@ try {
     assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
     await screenshot(page, `tests-entity-${width}`);
 
-    // Related entities contain only published resources; no vocabulary group is shown for the unpublished vocabularies.
+    // Related entities contain only published resources; Test Types is the only associated vocabulary.
     const related = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Related entities" });
-    assert.equal(/Controlled vocabularies|Test Types|Conditioning Types/.test(await frame.locator("#resource-links").textContent()), false);
+    const vocabularies = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Controlled vocabularies" });
+    assert.equal(/Conditioning Types/.test(await frame.locator("#resource-links").textContent()), false);
+    assert.deepEqual(await vocabularies.locator("button").allTextContents(), ["Test Types"]);
     assert.deepEqual(await related.locator("button").allTextContents(), ["Specimens"]);
     await related.getByRole("button", { name: "Specimens", exact: true }).click();
     await loaded(page, frame, /properties/);
@@ -141,13 +152,57 @@ try {
     await page.goBack();
     await loaded(page, frame, "14 properties");
 
+    // Test Types: reached from the Tests page and directly, with definitions, aliases, standards, documentation and
+    // illustration read from GitHub (CIVITA-ADR-EDB-0015).
+    await vocabularies.getByRole("button", { name: "Test Types", exact: true }).click();
+    await loaded(page, frame, /terms?$/);
+    assert.equal(new URL(page.url()).hash, "#test_types");
+    for (const direct of [false, true]) {
+      if (direct) {
+        await page.goto(new URL("/explore#test_types", base).href);
+        await page.reload();
+        await loaded(page, frame, /terms?$/);
+      }
+      assert.equal(await frame.locator("#page-title").textContent(), "Test Types");
+      assert.equal(await frame.locator("#breadcrumb").textContent(), "CIVITA ComponentsExperimental DatabaseTests");
+      assert.equal(await frame.locator("#count").textContent(), testTypes.length + (testTypes.length === 1 ? " term" : " terms"));
+    }
+    for (const approved of testTypes) {
+      const card = entry(frame, frame.locator("#entries"), approved.term);
+      assert.ok((await card.locator("> summary").textContent()).includes(approved.definition), approved.term);
+      await card.locator("> summary").click();
+      const body = card.locator("> .entry-body");
+      const aliases = await body.locator(".entry-field").filter({ has: frame.locator("h3", { hasText: /^Aliases$/ }) }).textContent();
+      for (const { alias, ambiguous } of approved.aliases) {
+        assert.ok(aliases.includes(alias) && aliases.includes("Ambiguous") && aliases.includes(String(ambiguous)), alias);
+      }
+      const definition = body.locator(".entry-field").filter({ has: frame.locator("h3", { hasText: /^Definition$/ }) });
+      await definition.locator("h3", { hasText: "Applicable standards" }).waitFor({ timeout: 30000 });
+      const target = approved.schema.split("#")[1].slice(1).split("/").reduce((node, part) => node[part], schema);
+      const standards = await definition.locator(".entry-field").filter({ hasText: "Applicable standards" }).textContent();
+      for (const designation of target.properties.test_standard.enum) {
+        const { status, title } = schema["x-civita-test-standards"][designation];
+        for (const text of [designation, status, title]) assert.ok(standards.includes(text), designation + " " + text);
+      }
+      const documentation = body.locator(".entry-field").filter({ has: frame.locator("h3", { hasText: /^Scientific documentation$/ }) });
+      const links = await documentation.locator("a").evaluateAll(nodes => nodes.map(node => node.href));
+      assert.ok(links.includes("https://github.com/civita-network/civita-documentation/blob/main/main.pdf"), links.join());
+      const image = documentation.locator("img");
+      await image.evaluate(node => node.complete && node.naturalWidth > 0 ||
+        new Promise((done, fail) => { node.onload = done; node.onerror = fail; }));
+      assert.equal(await image.getAttribute("src"), documentationRaw + "figs/test_types/" + approved.term + "/configuration.svg");
+      assert.ok(await image.evaluate(node => node.naturalWidth > 0));
+    }
+    assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
+    await screenshot(page, `test-types-${width}`);
+
     // Direct links: Tests resolves; previous vocabulary links fall back like any unknown resource, to the Overview
     // (CIVITA-ADR-INF-0007).
     for (const [hash] of unpublished) {
       await page.goto(new URL("/explore#" + hash, base).href);
       await frame.locator("#landing").waitFor({ timeout: 30000 });
       assert.equal(await frame.locator("#page-title").textContent(), "CIVITA Browser");
-      assert.equal(await frame.locator("#entries details.entry").filter({ hasText: /^(Test|Conditioning) Types$/ }).count(), 0);
+      assert.equal(await frame.locator("#entries details.entry").filter({ hasText: /^Conditioning Types$/ }).count(), 0);
       await screenshot(page, `${hash}-${width}`);
     }
     await page.goto(new URL("/explore#tests", base).href);
@@ -157,7 +212,7 @@ try {
     await page.close();
   }
   console.log(`Tests (${properties.length} properties, schema ${schema.metadata.version} ${schema.metadata.status}; ` +
-    "Test Types and Conditioning Types unpublished) passed.");
+    `${testTypes.length} published test type(s); Conditioning Types unpublished) passed.`);
 } finally {
   await browser.close();
 }
