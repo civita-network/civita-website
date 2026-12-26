@@ -62,10 +62,11 @@ try {
   // Entity metadata, position, and properties.
   assert.equal(await frame.locator("#page-title").textContent(), "Reinforcement Components");
   assert.equal(await frame.locator("#navigation .resource[aria-current=page]").textContent(), "Reinforcement Components");
-  const entities = await frame.locator("#tree-experimental-database .resource").allTextContents();
-  const start = entities.indexOf("Reinforcement Components");
+  // Entities follow the Experimental Database hierarchy (CIVITA-ADR-INF-0008).
+  const entities = await frame.locator('#tree-experimental-database [data-kind="entity"]').allTextContents();
+  const start = entities.indexOf("Reinforcement Layouts");
   assert.deepEqual(entities.slice(start, start + 3), [
-    "Reinforcement Components", "Reinforcement Layouts", "Reinforcement Materials"
+    "Reinforcement Layouts", "Reinforcement Materials", "Reinforcement Components"
   ]);
   const metadata = await frame.locator("#metadata").textContent();
   for (const value of ["Entity definition", "Version " + schema.metadata.version, schema.metadata.status]) assert.ok(metadata.toLowerCase().includes(value.toLowerCase()), value);

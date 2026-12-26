@@ -72,13 +72,14 @@ try {
     await page.goto(new URL("/explore#specimens", base).href);
     await loaded(page, frame, /properties/);
     if (mobile) await frame.locator("#navigation-toggle").click();
-    const entities = await frame.locator("#tree-experimental-database .resource").allTextContents();
+    // Entities follow the Experimental Database hierarchy (CIVITA-ADR-INF-0008).
+    const entities = await frame.locator('#tree-experimental-database [data-kind="entity"]').allTextContents();
     const start = entities.indexOf("Specimens");
     assert.deepEqual(entities.slice(start, start + 2), ["Specimens", "Tests"]);
     for (const legacy of ["Test Types Library", "Curing Conditions", "Observed Mechanisms"]) assert.equal(entities.includes(legacy), false);
     const navigation = await frame.locator("#navigation").textContent();
     for (const [, label] of unpublished) assert.equal(navigation.includes(label), false, label);
-    await frame.locator("#tree-experimental-database .resource", { hasText: /^Tests$/ }).click();
+    await frame.locator('#tree-experimental-database [data-kind="entity"]', { hasText: /^Tests$/ }).click();
     await loaded(page, frame, "14 properties");
     assert.equal(new URL(page.url()).hash, "#tests");
 
@@ -130,8 +131,9 @@ try {
     assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
     await screenshot(page, `tests-entity-${width}`);
 
-    // Related resources contain only published resources.
-    const related = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Related resources" });
+    // Related entities contain only published resources; no vocabulary group is shown for the unpublished vocabularies.
+    const related = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Related entities" });
+    assert.equal(/Controlled vocabularies|Test Types|Conditioning Types/.test(await frame.locator("#resource-links").textContent()), false);
     assert.deepEqual(await related.locator("button").allTextContents(), ["Specimens"]);
     await related.getByRole("button", { name: "Specimens", exact: true }).click();
     await loaded(page, frame, /properties/);

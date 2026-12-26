@@ -84,21 +84,22 @@ try {
     await page.goto(new URL("/explore#tests", base).href);
     await loaded(page, frame, "14 properties");
     if (mobile) await frame.locator("#navigation-toggle").click();
-    const entities = await frame.locator("#tree-experimental-database .resource").allTextContents();
-    assert.ok(entities.includes("Boundary Interfaces"));
+    // Boundary Interfaces is the last registered entity of the Experimental Database hierarchy (CIVITA-ADR-INF-0008).
+    const entities = await frame.locator('#tree-experimental-database [data-kind="entity"]').allTextContents();
+    assert.equal(entities.at(-1), "Boundary Interfaces");
     for (const label of ["Boundary Interface Types", "Devices and Supports", "Thermal Boundary Conditions", "Hygral Boundary Conditions"]) {
       assert.equal(entities.includes(label), false, label);
     }
     const navigation = await frame.locator("#navigation").textContent();
     assert.equal(navigation.includes("Boundary Interface Types"), false);
-    await frame.locator("#tree-experimental-database .resource", { hasText: /^Boundary Interfaces$/ }).click();
+    await frame.locator('#tree-experimental-database [data-kind="entity"]', { hasText: /^Boundary Interfaces$/ }).click();
     await loaded(page, frame, "7 properties");
     assert.equal(new URL(page.url()).hash, "#boundary-interfaces");
     if (mobile) assert.ok(await frame.locator("#navigation").isHidden());
 
     // Definition, metadata, notice and the seven authoritative common properties.
     assert.equal(await frame.locator("#page-title").textContent(), "Boundary Interfaces");
-    assert.equal(await frame.locator("#breadcrumb").textContent(), "CIVITA ComponentsExperimental DatabaseEntities");
+    assert.equal(await frame.locator("#breadcrumb").textContent(), "CIVITA ComponentsExperimental Database");
     assert.equal(await frame.locator("#description").textContent(), schema.metadata.description);
     const metadata = await frame.locator("#metadata").textContent();
     for (const value of ["Entity definition", "Version " + schema.metadata.version, schema.metadata.status]) assert.ok(metadata.includes(value), value);
@@ -139,8 +140,9 @@ try {
     await screenshot(page, `boundary-interfaces-${width}`);
     assert.ok(view.requests.some(url => url === raw + "boundary_interfaces.schema.json"), "schema retrieved from GitHub main");
 
-    // Related resources contain only published resources; history returns to Boundary Interfaces.
-    const related = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Related resources" });
+    // Related entities contain only published resources; history returns to Boundary Interfaces.
+    const related = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Related entities" });
+    assert.equal(/Controlled vocabularies|Boundary Interface Types/.test(await frame.locator("#resource-links").textContent()), false);
     assert.deepEqual(await related.locator("button").allTextContents(), ["Tests"]);
     await related.getByRole("button", { name: "Tests", exact: true }).click();
     await loaded(page, frame, "14 properties");
