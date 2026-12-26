@@ -20,7 +20,8 @@ const fetchJson = async path => {
   return response.json();
 };
 
-// Published resources before the reorganization (Browser 2e361c4), and Test Types; every one is reachable at its fragment.
+// Published resources before the reorganization (Browser 2e361c4), Test Types and the conditioning vocabularies; every one is
+// reachable at its fragment.
 const published = {
   "geometry-library": "Geometry Library", "reinforcement-library": "Reinforcement Library",
   "bar-designations": "Bar Designations", "geometry-standards": "Geometry Standards",
@@ -37,8 +38,10 @@ const published = {
   "boundary-interfaces": "Boundary Interfaces",
   // Published with its first approved definition (CIVITA-ADR-EDB-0015).
   "test_types": "Test Types",
+  // Published with their approved terms (CIVITA-ADR-EDB-0016).
+  "conditioning_types": "Conditioning Types", "conditioning_purposes": "Conditioning Purposes",
 };
-const unpublished = ["conditioning_types", "boundary_interface_types", "test_types_library", "unknown-resource"];
+const unpublished = ["boundary_interface_types", "test_types_library", "curing_conditions", "unknown-resource"];
 
 // BR-ORG-12: the root entity, then the children array of database_hierarchy.json.
 const hierarchy = await fetchJson("database_hierarchy.json");
@@ -57,7 +60,8 @@ assert.equal(entities.length, Object.keys(entityLabels).length);
 // Vocabulary file name → Browser label of the published Experimental Database vocabularies.
 const vocabularyIds = Object.fromEntries(["source-types", "materials_class", "cement_types", "fly_ash_classes", "aggregate_types",
   "superplasticizer_types", "water_reducer_types", "air_entrainment_types", "rheology_modifier_types",
-  "hydration_accelerator_types", "fiber_types", "reinforcement_material_types", "structural_form_types", "test_types"]
+  "hydration_accelerator_types", "fiber_types", "reinforcement_material_types", "structural_form_types", "test_types",
+  "conditioning_types", "conditioning_purposes"]
   .map(id => [id === "source-types" ? "source_types" : id, published[id]]));
 function references(value, found = []) {
   if (Array.isArray(value)) value.forEach(item => references(item, found));

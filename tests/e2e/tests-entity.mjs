@@ -1,7 +1,7 @@
 // Run against a production build or the public Website with Playwright and Chromium.
 // Expected properties, units, test types and standards are read from the authoritative Experimental Database JSON. Test
-// Types is published with its first approved definition (CIVITA-ADR-EDB-0015); Conditioning Types is not a public Browser
-// resource until approved and authorized (CIVITA-ADR-EDB-0012 publication clarification).
+// Types is published with its first approved definition (CIVITA-ADR-EDB-0015); Conditioning Types and Conditioning
+// Purposes are published with their approved terms (CIVITA-ADR-EDB-0016).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -16,8 +16,11 @@ const fetchJson = async path => (await fetch(raw + path)).json();
 const schema = await fetchJson("tests.schema.json");
 const testTypes = (await fetchJson("concrete-experimental-database-vocab/test_types.json")).entries;
 const documentationRaw = "https://raw.githubusercontent.com/civita-network/civita-documentation/main/";
-const unpublished = [["conditioning_types", "Conditioning Types"]];
+const conditioningTypes = await fetchJson("concrete-experimental-database-vocab/conditioning_types.json");
+const conditioningPurposes = (await fetchJson("concrete-experimental-database-vocab/conditioning_purposes.json")).entries;
 assert.ok(testTypes.length >= 1);
+assert.equal(conditioningTypes.entries.length, 5);
+assert.equal(conditioningPurposes.length, 9);
 const properties = Object.keys(schema.properties);
 const stage = schema.properties.conditioning_history.items.properties;
 assert.equal(properties.length, 14);
@@ -82,7 +85,7 @@ try {
     assert.deepEqual(entities.slice(start, start + 2), ["Specimens", "Tests"]);
     for (const legacy of ["Test Types Library", "Curing Conditions", "Observed Mechanisms"]) assert.equal(entities.includes(legacy), false);
     const navigation = await frame.locator("#navigation").textContent();
-    for (const [, label] of unpublished) assert.equal(navigation.includes(label), false, label);
+    assert.equal(navigation.includes("Boundary Interface Types"), false);
     await frame.locator('#tree-experimental-database [data-kind="entity"]', { hasText: /^Tests$/ }).click();
     await loaded(page, frame, "14 properties");
     assert.equal(new URL(page.url()).hash, "#tests");
@@ -96,7 +99,8 @@ try {
     assert.ok(await frame.locator("#notice").isVisible());
     for (const phrase of ["approved", "progressive scientific development", "unconfined_compression (CIVITA-ADR-EDB-0015)",
       "validated locally against the schema", "experimental record ingestion are not yet available",
-      "published separately after its scientific approval", "not a formal release"]) {
+      "Conditioning Types and Conditioning Purposes vocabularies", "(CIVITA-ADR-EDB-0016) are approved and published",
+      "not a formal release"]) {
       assert.ok(notice.includes(phrase), phrase);
     }
     assert.deepEqual(await frame.locator("#entries > details.entry .entry-title").allTextContents(), properties);
@@ -140,11 +144,10 @@ try {
     assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
     await screenshot(page, `tests-entity-${width}`);
 
-    // Related entities contain only published resources; Test Types is the only associated vocabulary.
+    // Related entities contain only published resources; the vocabularies follow the schema references.
     const related = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Related entities" });
     const vocabularies = frame.locator("#resource-links .resource-link-group").filter({ hasText: "Controlled vocabularies" });
-    assert.equal(/Conditioning Types/.test(await frame.locator("#resource-links").textContent()), false);
-    assert.deepEqual(await vocabularies.locator("button").allTextContents(), ["Test Types"]);
+    assert.deepEqual(await vocabularies.locator("button").allTextContents(), ["Test Types", "Conditioning Types", "Conditioning Purposes"]);
     assert.deepEqual(await related.locator("button").allTextContents(), ["Specimens"]);
     await related.getByRole("button", { name: "Specimens", exact: true }).click();
     await loaded(page, frame, /properties/);
@@ -196,15 +199,60 @@ try {
     assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
     await screenshot(page, `test-types-${width}`);
 
-    // Direct links: Tests resolves; previous vocabulary links fall back like any unknown resource, to the Overview
-    // (CIVITA-ADR-INF-0007).
-    for (const [hash] of unpublished) {
-      await page.goto(new URL("/explore#" + hash, base).href);
-      await frame.locator("#landing").waitFor({ timeout: 30000 });
-      assert.equal(await frame.locator("#page-title").textContent(), "CIVITA Browser");
-      assert.equal(await frame.locator("#entries details.entry").filter({ hasText: /^Conditioning Types$/ }).count(), 0);
-      await screenshot(page, `${hash}-${width}`);
+    // Conditioning Types and Conditioning Purposes (CIVITA-ADR-EDB-0016): reached from the Tests page and directly.
+    await page.goto(new URL("/explore#tests", base).href);
+    await loaded(page, frame, "14 properties");
+    await vocabularies.getByRole("button", { name: "Conditioning Types", exact: true }).click();
+    await loaded(page, frame, /terms?$/);
+    assert.equal(new URL(page.url()).hash, "#conditioning_types");
+    for (const direct of [false, true]) {
+      if (direct) {
+        await page.goto(new URL("/explore#conditioning_types", base).href);
+        await page.reload();
+        await loaded(page, frame, /terms?$/);
+      }
+      assert.equal(await frame.locator("#page-title").textContent(), "Conditioning Types");
+      assert.equal(await frame.locator("#breadcrumb").textContent(), "CIVITA ComponentsExperimental DatabaseTests");
+      assert.equal(await frame.locator("#count").textContent(), "5 terms");
     }
+    assert.deepEqual(await frame.locator("#entries details.entry .entry-title").allTextContents(),
+      conditioningTypes.entries.map(({ display_name }) => display_name));
+    for (const item of conditioningTypes.entries) {
+      const card = entry(frame, frame.locator("#entries"), item.display_name);
+      assert.ok((await card.locator("> summary").textContent()).includes(item.definition), item.term);
+      await card.locator("> summary").click();
+      const text = await card.locator("> .entry-body").textContent();
+      for (const { alias } of item.aliases) assert.ok(text.includes(alias), item.term + " " + alias);
+      for (const parameter of item.parameters) {
+        assert.ok(text.includes(parameter.name), parameter.name);
+        for (const value of parameter.values ?? []) assert.ok(text.includes(value.value), value.value);
+      }
+      for (const purpose of item.typical_purposes) assert.ok(text.includes(purpose), item.term + " " + purpose);
+      for (const standard of item.applicable_standards) assert.ok(text.includes(standard), item.term + " " + standard);
+    }
+    const notes = await frame.locator("#conventions-content").textContent();
+    for (const designation of Object.keys(conditioningTypes.conditioning_standards)) assert.ok(notes.includes(designation), designation);
+    assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
+    await screenshot(page, `conditioning-types-${width}`);
+
+    await page.goto(new URL("/explore#conditioning_purposes", base).href);
+    await page.reload();
+    await loaded(page, frame, /terms?$/);
+    assert.equal(await frame.locator("#page-title").textContent(), "Conditioning Purposes");
+    assert.equal(await frame.locator("#breadcrumb").textContent(), "CIVITA ComponentsExperimental DatabaseTests");
+    assert.equal(await frame.locator("#count").textContent(), "9 terms");
+    assert.deepEqual(await frame.locator("#entries details.entry .entry-title").allTextContents(),
+      conditioningPurposes.map(({ display_name }) => display_name));
+    for (const item of conditioningPurposes) {
+      assert.ok((await entry(frame, frame.locator("#entries"), item.display_name).locator("> summary").textContent()).includes(item.definition), item.term);
+    }
+    assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
+    await screenshot(page, `conditioning-purposes-${width}`);
+
+    // An unregistered vocabulary link falls back like any unknown resource, to the Overview (CIVITA-ADR-INF-0007).
+    await page.goto(new URL("/explore#boundary_interface_types", base).href);
+    await frame.locator("#landing").waitFor({ timeout: 30000 });
+    assert.equal(await frame.locator("#page-title").textContent(), "CIVITA Browser");
     await page.goto(new URL("/explore#tests", base).href);
     await loaded(page, frame, "14 properties");
     assert.deepEqual(view.errors, []);
@@ -212,7 +260,8 @@ try {
     await page.close();
   }
   console.log(`Tests (${properties.length} properties, schema ${schema.metadata.version} ${schema.metadata.status}; ` +
-    `${testTypes.length} published test type(s); Conditioning Types unpublished) passed.`);
+    `${testTypes.length} published test type(s); ${conditioningTypes.entries.length} conditioning types; ` +
+    `${conditioningPurposes.length} conditioning purposes) passed.`);
 } finally {
   await browser.close();
 }
