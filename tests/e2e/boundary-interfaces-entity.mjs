@@ -153,10 +153,11 @@ try {
     await page.goBack();
     await loaded(page, frame, "7 properties");
 
-    // Direct links: Boundary Interfaces resolves; the unpublished vocabulary falls back like any unknown resource.
+    // Direct links: Boundary Interfaces resolves; the unpublished vocabulary falls back like any unknown resource, to
+    // the Overview (CIVITA-ADR-INF-0007).
     await page.goto(new URL("/explore#boundary_interface_types", base).href);
-    await frame.locator("#page-title").filter({ hasText: /^Geometry Library$/ }).waitFor({ timeout: 30000 });
-    await loaded(page, frame, /./);
+    await frame.locator("#landing").waitFor({ timeout: 30000 });
+    assert.equal(await frame.locator("#page-title").textContent(), "CIVITA Browser");
     await page.goto(new URL("/explore#boundary-interfaces", base).href);
     await loaded(page, frame, "7 properties");
     assert.equal(await frame.locator("#page-title").textContent(), "Boundary Interfaces");

@@ -139,11 +139,12 @@ try {
     await page.goBack();
     await loaded(page, frame, "14 properties");
 
-    // Direct links: Tests resolves; previous vocabulary links fall back like any unknown resource.
+    // Direct links: Tests resolves; previous vocabulary links fall back like any unknown resource, to the Overview
+    // (CIVITA-ADR-INF-0007).
     for (const [hash] of unpublished) {
       await page.goto(new URL("/explore#" + hash, base).href);
-      await frame.locator("#page-title").filter({ hasText: /^Geometry Library$/ }).waitFor({ timeout: 30000 });
-      await loaded(page, frame, /./);
+      await frame.locator("#landing").waitFor({ timeout: 30000 });
+      assert.equal(await frame.locator("#page-title").textContent(), "CIVITA Browser");
       assert.equal(await frame.locator("#entries details.entry").filter({ hasText: /^(Test|Conditioning) Types$/ }).count(), 0);
       await screenshot(page, `${hash}-${width}`);
     }

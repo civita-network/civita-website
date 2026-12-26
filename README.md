@@ -43,18 +43,24 @@ testing the integration. Vercel deploys them with the website without a
 build-time dependency on the Browser repository. Test the original
 standalone HTML as part of each Browser update.
 
+`/explore` and `/explore#overview` open the Browser Overview
+(CIVITA-ADR-INF-0007), which is also shown for unknown resource fragments.
 Direct links use the Browser's resource IDs, for example
 `/explore#geometry-standards` or `/explore#material-batches`.
 Selecting another resource updates the fragment and keeps Back and Forward
 available.
 
-With the website running, `node tests/e2e/reinforcement-library.mjs` checks
+With the website running, `node tests/e2e/browser-overview.mjs` checks the
+Overview's approved heading, sections and order, its navigation, deep links,
+reloads, history, the unknown-resource fallback and narrow layouts, and that the
+snapshot records a full Browser commit SHA (set `CIVITA_TEST_BROWSER_REVISION`
+to require a specific one). `node tests/e2e/reinforcement-library.mjs` checks
 the Reinforcement Library, its figures, and Bar Designations against the
 current `civita-schema` JSON. `node tests/e2e/reinforcement-components.mjs`
 checks the Experimental Database Reinforcement Components entity, its
 Reinforcement Library reference, and Reinforcement Layouts membership constraints,
 Specimens manufacturing rules and structural forms, related links, deep links, history, and narrow layouts against
-the current schema JSON. `node tests/e2e/tests-entity.mjs` checks the draft Tests entity, its 14 properties, nested conditioning stages, units, the development notice, related links limited to published resources, the absence of the unpublished Test Types and Conditioning Types vocabularies (their former deep links fall back like any unknown resource), deep links, history and narrow layouts against the current schema JSON. `node tests/e2e/boundary-interfaces-entity.mjs` checks the draft Boundary Interfaces entity (CIVITA-ADR-EDB-0014): its scientific definition, seven common properties, identifier patterns, draft metadata, the development notice, the GitHub source link, the related Tests link, the absence of the unpublished Boundary Interface Types vocabulary (its deep link falls back like any unknown resource), deep links, history, other Experimental Database resources and narrow layouts against the current schema JSON. All four use the following settings. Set `CIVITA_TEST_WEBSITE_URL` to test another
+the current schema JSON. `node tests/e2e/tests-entity.mjs` checks the draft Tests entity, its 14 properties, nested conditioning stages, units, the development notice, related links limited to published resources, the absence of the unpublished Test Types and Conditioning Types vocabularies (their former deep links fall back to the Overview like any unknown resource), deep links, history and narrow layouts against the current schema JSON. `node tests/e2e/boundary-interfaces-entity.mjs` checks the draft Boundary Interfaces entity (CIVITA-ADR-EDB-0014): its scientific definition, seven common properties, identifier patterns, draft metadata, the development notice, the GitHub source link, the related Tests link, the absence of the unpublished Boundary Interface Types vocabulary (its deep link falls back to the Overview like any unknown resource), deep links, history, other Experimental Database resources and narrow layouts against the current schema JSON. All five use the following settings. Set `CIVITA_TEST_WEBSITE_URL` to test another
 deployment. In a proxied environment, also set `CIVITA_TEST_USE_FETCH_PROXY=1`.
 If the environment cannot reach the GitHub API, set `CIVITA_TEST_SCHEMA_REVISION`
 to the current `civita-schema` `main` SHA.
