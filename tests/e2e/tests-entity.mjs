@@ -15,7 +15,6 @@ const fetchJson = async path => (await fetch(raw + path)).json();
 
 const schema = await fetchJson("tests.schema.json");
 const testTypes = (await fetchJson("concrete-experimental-database-vocab/test_types.json")).entries;
-const documentationRaw = "https://raw.githubusercontent.com/civita-network/civita-documentation/main/";
 const conditioningTypes = await fetchJson("concrete-experimental-database-vocab/conditioning_types.json");
 const conditioningPurposes = (await fetchJson("concrete-experimental-database-vocab/conditioning_purposes.json")).entries;
 assert.ok(testTypes.length >= 1);
@@ -193,7 +192,10 @@ try {
       const image = documentation.locator("img");
       await image.evaluate(node => node.complete && node.naturalWidth > 0 ||
         new Promise((done, fail) => { node.onload = done; node.onerror = fail; }));
-      assert.equal(await image.getAttribute("src"), documentationRaw + "figs/test_types/" + approved.term + "/configuration.svg");
+      // The authoritative illustration is read from test-figures/ of the schema (Test Figure Design Standard, T-03).
+      assert.equal(await image.getAttribute("src"), raw + "test-figures/generated/" + approved.term + ".svg");
+      assert.ok(links.includes("https://github.com/civita-network/civita-experimental-database-schema/blob/main/test-figures/tikz/" +
+        approved.term + ".tex"), links.join());
       assert.ok(await image.evaluate(node => node.naturalWidth > 0));
     }
     assert.ok(await frame.locator("html").evaluate(root => root.scrollWidth <= root.clientWidth));
