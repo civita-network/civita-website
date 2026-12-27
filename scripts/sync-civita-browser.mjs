@@ -52,10 +52,26 @@ if (createHash("sha256").update(Buffer.from(await archiveResponse.arrayBuffer())
   throw new Error("Geometry Authoring Skill ZIP does not match the published SHA-256");
 }
 if (!promptResponse.ok) throw new Error(`Could not retrieve the submission prompt: HTTP ${promptResponse.status}`);
-const prompt = (await promptResponse.text()).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const escapeHtml = text => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const prompt = escapeHtml(await promptResponse.text());
+// Test Development Skill package (T-05/T-08): Test Authoring and Test Auditing skills in one immutable preview ZIP.
+const testSkillVersion = "0.1.1";
+const testSkillFile = `civita-test-development-v${testSkillVersion}.zip`;
+const testSkillArchive = `https://raw.githubusercontent.com/civita-network/civita-skills/055ec692dbbaa51dde4a27b6394db4a2c4ed34f2/skills/test-development/distribution/${testSkillFile}`;
+const testSkillChecksum = "069288b6e6ad2c5da7578075c95bccf681c977cd7d205559ddd15794169c7d84";
+const testPromptSource = "https://raw.githubusercontent.com/civita-network/civita-skills/d15dd610b559b1c6036da74921e513681df595ba/skills/test-development/SUBMISSION_PROMPT.md";
+const testCategoryGuide = `${submissionRepository}/blob/main/civita-test-contributions/README.md`;
+const [testArchiveResponse, testPromptResponse] = await Promise.all([fetch(testSkillArchive), fetch(testPromptSource)]);
+if (!testArchiveResponse.ok) throw new Error(`Could not retrieve the Test skill ZIP: HTTP ${testArchiveResponse.status}`);
+if (createHash("sha256").update(Buffer.from(await testArchiveResponse.arrayBuffer())).digest("hex") !== testSkillChecksum) {
+  throw new Error("Test Development Skill ZIP does not match the published SHA-256");
+}
+if (!testPromptResponse.ok) throw new Error(`Could not retrieve the Test submission prompt: HTTP ${testPromptResponse.status}`);
+const testPrompt = escapeHtml(await testPromptResponse.text());
 embedded = replaceOnce(embedded, '        <p class="description" id="description"></p>', `        <p class="description" id="description"></p>
         <p class="description geometry-standards-guidance">Geometry Standards is a controlled vocabulary of externally designated geometric configurations, each represented by exactly one existing generic geometry definition. The current CIVITA Geometry Authoring Skill supports the preparation and submission of new generic geometry types. A dedicated authoring and contribution workflow for geometry standards has yet to be established.</p>`);
 embedded = replaceOnce(embedded, '            <button class="button" id="refresh" type="button">Refresh</button>', `            <button class="button geometry-action" id="geometry-skill-open" type="button" aria-haspopup="dialog" aria-controls="geometry-skill-dialog" hidden>Contribute a New Geometry</button>
+            <button class="button test-action" id="test-skill-open" type="button" aria-haspopup="dialog" aria-controls="test-skill-dialog" hidden>Contribute a New Test</button>
             <button class="button" id="refresh" type="button">Refresh</button>`);
 embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog" aria-labelledby="geometry-skill-title" aria-describedby="geometry-skill-summary">
     <form class="geometry-dialog-layout" method="dialog">
@@ -116,8 +132,58 @@ embedded = replaceOnce(embedded, "</body>", `  <dialog id="geometry-skill-dialog
       </div>
     </form>
   </dialog>
+  <dialog id="test-skill-dialog" aria-labelledby="test-skill-title" aria-describedby="test-skill-summary">
+    <form class="geometry-dialog-layout" method="dialog">
+      <div class="geometry-form-content" tabindex="0" aria-labelledby="test-skill-title" autofocus>
+        <h2 id="test-skill-title">Contribute a New Test</h2>
+        <p id="test-skill-summary">Vetted CIVITA scientific working group members can propose new canonical test types for the Tests entity. Prepare your candidate with the CIVITA Test Development Skill v${testSkillVersion} (public preview), then submit the contribution package through the private CIVITA contribution repository.</p>
+        <ol class="geometry-skill-steps">
+          <li>
+            <h3>Check existing test types</h3>
+            <p>The <a href="/explore#test_types" target="_parent" data-test-library>Test Types</a> vocabulary lists the approved canonical test types, with their definitions, aliases, parameters, applicable standards and illustrations. Propose a new test type only when no approved type, alias or parameter value adequately represents your experimental test.</p>
+          </li>
+          <li>
+            <h3>Prepare the Test contribution</h3>
+            <p>The skill ZIP contains two independently executable skills with their references, templates and the authoritative Tests resources. Use the <strong>Test Authoring Skill</strong> with a capable AI environment to develop the scientific definition, parameters, standards, examples and the illustration that follows the CIVITA Test Figure Design Standard, and to package the candidate. Explicitly confirm each consequential scientific decision.</p>
+            <p>An independent review with the <strong>Test Auditing Skill</strong>, preferably in a separate session, is optional and recommended. Resolve its findings with the Test Authoring Skill, which produces a revised, newly numbered ZIP. Environments differ in their ability to extract and create ZIPs, compile figures and run the official validators; the skills disclose missing capabilities.</p>
+            <div class="geometry-references">
+              <a class="button geometry-primary" id="test-skill-download" href="${testSkillArchive}" download="${testSkillFile}" target="_blank" rel="noopener noreferrer">Download Test Development Skill</a>
+              <a href="https://github.com/civita-network/civita-skills/tree/main/skills/test-development" target="_blank" rel="noopener noreferrer">Skill documentation</a>
+            </div>
+          </li>
+          <li>
+            <h3>Review the Test contribution ZIP</h3>
+            <p>The Test Authoring Skill names the candidate <code>&lt;lastname&gt;_&lt;YYYY&gt;_&lt;MM&gt;_&lt;DD&gt;_&lt;n&gt;_&lt;test_name&gt;.zip</code>, for example <code>researcher_2026_12_27_1_example_test_type.zip</code>. Inspect every file before authorizing submission: the scientific definition and decisions, <code>INTERACTION.md</code>, the machine-readable fragments, the figure files and, if you ran an audit, the audit resolution and report copy. Neither an audit nor a verbatim transcript is required.</p>
+            <p>All authorized collaborators of the private repository can inspect and download submitted packages. Confirm you have permission to share every file and remove anything that cannot be shared with the group before authorizing the final ZIP.</p>
+          </li>
+          <li>
+            <h3>Obtain repository access</h3>
+            <p>Vetted CIVITA scientific working group members are invited as outside collaborators with Write permission limited to the private <code>civita-contributions</code> repository. If you need access, email <a href="mailto:contact@civita.network">contact@civita.network</a>.</p>
+          </li>
+          <li>
+            <h3>Submit the Test contribution ZIP</h3>
+            <h4>AI-assisted submission (recommended)</h4>
+            <p>Give the completed contribution ZIP and companion prompt to an AI coding agent with access to the files and an authenticated GitHub environment. Review and explicitly authorize the proposed submission before the agent uploads the ZIP or opens a pull request.</p>
+            <button class="button" type="button" id="test-prompt-copy">Copy GitHub Submission Prompt</button>
+            <textarea id="test-submission-prompt" aria-label="GitHub submission prompt" readonly hidden>${testPrompt}</textarea>
+            <p id="test-prompt-status" role="status"></p>
+            <h4>Manual submission</h4>
+            <p>Follow the <a href="${contributionGuide}" target="_blank" rel="noopener noreferrer">manual GitHub submission guide</a> and submit one unchanged ZIP to <a href="${submissionRepository}" target="_blank" rel="noopener noreferrer">civita-contributions</a> in <code>civita-test-contributions/submissions/</code>. The <a href="${testCategoryGuide}" target="_blank" rel="noopener noreferrer">Tests category requirements</a> list the package contents.</p>
+          </li>
+          <li>
+            <h3>Verify administrative acceptance</h3>
+            <p>GitHub Actions runs the common administrative checks and the Test validator for the submission directory. Open the pull request’s Checks tab for the result and follow the <a href="${contributionGuide}#troubleshoot-validation" target="_blank" rel="noopener noreferrer">validation troubleshooting instructions</a> for failures. A designated CIVITA maintainer verifies the exact submitted commit with trusted code and merges manually. The merge acknowledges receipt and archival only; scientific review and approval follow separately.</p>
+          </li>
+        </ol>
+      </div>
+      <div class="geometry-controls">
+        <button class="button" type="submit">Close</button>
+      </div>
+    </form>
+  </dialog>
   <script src="./resource-links.js"></script>
   <script type="module" src="./geometry-skill.mjs"></script>
+  <script type="module" src="./tests-skill.mjs"></script>
 </body>`);
 embedded = replaceOnce(embedded, "<!doctype html>", `<!doctype html>
 <!-- Generated by scripts/sync-civita-browser.mjs from civita-network/civita-browser@${revision}. -->`);

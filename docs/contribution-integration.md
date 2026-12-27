@@ -4,6 +4,10 @@ Detailed public contributor guidance lives in **Contribute a New Geometry** in t
 
 Vetted working group members submit the unchanged contribution ZIP to `civita-geometry-contributions/submissions/` by pull request in the [private unified contribution archive](https://github.com/civita-network/civita-contributions). Its [manual GitHub submission guide](https://github.com/civita-network/civita-contributions/blob/main/CONTRIBUTING.md) covers the common procedure. A designated maintainer verifies the submission and merges for archival. Scientific review and approval, authoritative integration, and formal release follow separate workflows.
 
+## Tests contributions
+
+Detailed public contributor guidance for new canonical test types lives in **Contribute a New Test** on the [Tests](https://civita.network/explore#tests) page of the embedded Browser. The same generator owns this dialog and pins the immutable Test Development Skill ZIP (Test Authoring and Test Auditing skills), its checksum and the companion GitHub submission prompt from [civita-skills](https://github.com/civita-network/civita-skills/tree/main/skills/test-development). `public/civita-browser/tests-skill.mjs` controls the dialog. Vetted working group members submit the unchanged candidate ZIP to `civita-test-contributions/submissions/` in the private archive, where the Test validator runs after the common checks. An independent audit is optional. Archival is not scientific approval.
+
 The notes below preserve the former website intake evidence and runbook. The website no longer exposes its forms or accepts the old requests.
 
 ## Historical website workflow

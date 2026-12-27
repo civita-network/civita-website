@@ -664,6 +664,7 @@
           <div class="actions" id="actions" hidden>
             <a class="button" id="source-link" target="_blank" rel="noopener noreferrer">GitHub source</a>
             <button class="button geometry-action" id="geometry-skill-open" type="button" aria-haspopup="dialog" aria-controls="geometry-skill-dialog" hidden>Contribute a New Geometry</button>
+            <button class="button test-action" id="test-skill-open" type="button" aria-haspopup="dialog" aria-controls="test-skill-dialog" hidden>Contribute a New Test</button>
             <button class="button" id="refresh" type="button">Refresh</button>
           </div>
         </div>
@@ -2745,7 +2746,69 @@ Use this prompt with a coding agent that has access to the completed contributio
       </div>
     </form>
   </dialog>
+  <dialog id="test-skill-dialog" aria-labelledby="test-skill-title" aria-describedby="test-skill-summary">
+    <form class="geometry-dialog-layout" method="dialog">
+      <div class="geometry-form-content" tabindex="0" aria-labelledby="test-skill-title" autofocus>
+        <h2 id="test-skill-title">Contribute a New Test</h2>
+        <p id="test-skill-summary">Vetted CIVITA scientific working group members can propose new canonical test types for the Tests entity. Prepare your candidate with the CIVITA Test Development Skill v0.1.1 (public preview), then submit the contribution package through the private CIVITA contribution repository.</p>
+        <ol class="geometry-skill-steps">
+          <li>
+            <h3>Check existing test types</h3>
+            <p>The <a href="/explore#test_types" target="_parent" data-test-library>Test Types</a> vocabulary lists the approved canonical test types, with their definitions, aliases, parameters, applicable standards and illustrations. Propose a new test type only when no approved type, alias or parameter value adequately represents your experimental test.</p>
+          </li>
+          <li>
+            <h3>Prepare the Test contribution</h3>
+            <p>The skill ZIP contains two independently executable skills with their references, templates and the authoritative Tests resources. Use the <strong>Test Authoring Skill</strong> with a capable AI environment to develop the scientific definition, parameters, standards, examples and the illustration that follows the CIVITA Test Figure Design Standard, and to package the candidate. Explicitly confirm each consequential scientific decision.</p>
+            <p>An independent review with the <strong>Test Auditing Skill</strong>, preferably in a separate session, is optional and recommended. Resolve its findings with the Test Authoring Skill, which produces a revised, newly numbered ZIP. Environments differ in their ability to extract and create ZIPs, compile figures and run the official validators; the skills disclose missing capabilities.</p>
+            <div class="geometry-references">
+              <a class="button geometry-primary" id="test-skill-download" href="https://raw.githubusercontent.com/civita-network/civita-skills/055ec692dbbaa51dde4a27b6394db4a2c4ed34f2/skills/test-development/distribution/civita-test-development-v0.1.1.zip" download="civita-test-development-v0.1.1.zip" target="_blank" rel="noopener noreferrer">Download Test Development Skill</a>
+              <a href="https://github.com/civita-network/civita-skills/tree/main/skills/test-development" target="_blank" rel="noopener noreferrer">Skill documentation</a>
+            </div>
+          </li>
+          <li>
+            <h3>Review the Test contribution ZIP</h3>
+            <p>The Test Authoring Skill names the candidate <code>&lt;lastname&gt;_&lt;YYYY&gt;_&lt;MM&gt;_&lt;DD&gt;_&lt;n&gt;_&lt;test_name&gt;.zip</code>, for example <code>researcher_2026_12_27_1_example_test_type.zip</code>. Inspect every file before authorizing submission: the scientific definition and decisions, <code>INTERACTION.md</code>, the machine-readable fragments, the figure files and, if you ran an audit, the audit resolution and report copy. Neither an audit nor a verbatim transcript is required.</p>
+            <p>All authorized collaborators of the private repository can inspect and download submitted packages. Confirm you have permission to share every file and remove anything that cannot be shared with the group before authorizing the final ZIP.</p>
+          </li>
+          <li>
+            <h3>Obtain repository access</h3>
+            <p>Vetted CIVITA scientific working group members are invited as outside collaborators with Write permission limited to the private <code>civita-contributions</code> repository. If you need access, email <a href="mailto:contact@civita.network">contact@civita.network</a>.</p>
+          </li>
+          <li>
+            <h3>Submit the Test contribution ZIP</h3>
+            <h4>AI-assisted submission (recommended)</h4>
+            <p>Give the completed contribution ZIP and companion prompt to an AI coding agent with access to the files and an authenticated GitHub environment. Review and explicitly authorize the proposed submission before the agent uploads the ZIP or opens a pull request.</p>
+            <button class="button" type="button" id="test-prompt-copy">Copy GitHub Submission Prompt</button>
+            <textarea id="test-submission-prompt" aria-label="GitHub submission prompt" readonly hidden># Submit a CIVITA Test candidate ZIP
+
+Use this prompt with a coding agent that has access to the completed Test candidate ZIP generated by the CIVITA Test Authoring Skill and to the researcher's authenticated GitHub session. Submit exactly one original, unchanged ZIP for administrative archival. Archival is not scientific approval.
+
+1. Locate the supplied ZIP. Read the current [private archive contribution instructions](https://github.com/civita-network/civita-contributions/blob/main/CONTRIBUTING.md) and [Tests category requirements](https://github.com/civita-network/civita-contributions/blob/main/civita-test-contributions/README.md). Verify that the authenticated account is a vetted collaborator with Write access to the private `civita-network/civita-contributions` repository and can create a dedicated branch and pull request there. If access cannot be verified, stop and tell the researcher to request access at contact@civita.network. Never use another account, change permissions or work around the authorization.
+2. Inspect the ZIP without executing, compiling or opening its contents in a program that runs code. Check that it opens, that paths are safe and unique, and that the mandatory files of the [Test candidate package specification](https://github.com/civita-network/civita-skills/blob/main/skills/test-development/references/candidate-package-specification.md) are present, including `manifest.json`, `scientific_definition.md`, `scientific_decisions.md`, `INTERACTION.md`, the JSON fragments and inventories, and `figures/{term}.tex`, `.pdf` and `.svg` with both style files and `figures/README.md`. If `manifest.json` declares an audit, check that `audit_resolution.md` and the audit report copy under `audit/` are present. An independent audit is optional, and its absence does not block submission. Report problems to the researcher without editing the ZIP. Package corrections belong in the authoring session and produce a newly numbered ZIP.
+3. Fetch the current authoritative `main` and create a dedicated branch from it, for example `submit/&lt;lastname&gt;-test-&lt;n&gt;`. Keep the skill-generated filename `&lt;lastname&gt;_&lt;YYYY&gt;_&lt;MM&gt;_&lt;DD&gt;_&lt;n&gt;_&lt;test_name&gt;.zip`. Check `civita-test-contributions/submissions/` on current `main` for the same filename. If it exists, choose the next unused sequence number by renaming the file without altering its bytes, and tell the researcher. The manifest keeps the original filename; the validator accepts such a byte-preserving rename only if the surname and test name are unchanged. Every revision uses a new filename.
+4. Copy the original ZIP into `civita-test-contributions/submissions/` under the selected filename. Compare the SHA-256 of the original and the copied bytes. Stage only that file and verify that the branch diff against current `main` adds exactly one file and nothing else.
+5. Present the repository, branch, destination path, filename, SHA-256 and file changes. Explain that all authorized CIVITA working group members and maintainers with access to the private repository may inspect and download the complete package, including `INTERACTION.md`. Ask the researcher to review the archive and confirm their authority to share its contents. Obtain explicit authorization before pushing the branch or opening the pull request.
+6. Push only the authorized branch and open a ready-for-review pull request from it to `civita-network/civita-contributions:main`. Do not push to `main`, merge or approve the pull request, enable automatic merging, modify or delete previously archived submissions, or change the category registry, validators, workflows, documentation or any other repository file. Submit one ZIP per pull request.
+7. Monitor the `contribution-archive/administrative` check. If it fails, read the Actions log and report the exact message; follow the [troubleshooting instructions](https://github.com/civita-network/civita-contributions/blob/main/CONTRIBUTING.md#troubleshoot-validation). A designated CIVITA maintainer verifies the exact submitted commit with trusted code and merges manually; leave merging to them. Once merged, report the pull request URL, archive path, merge commit and SHA-256, and verify the archived bytes against the original checksum.
+8. State clearly that administrative validation and the maintainer's merge acknowledge receipt and archival only. Authorized CIVITA researchers subsequently review the scientific contribution and decide whether to approve it or request revisions; approved contributions are integrated into authoritative CIVITA resources through separate workflows. Make no changes to `civita-experimental-database-schema`, `civita-schema` or any other CIVITA repository.
+</textarea>
+            <p id="test-prompt-status" role="status"></p>
+            <h4>Manual submission</h4>
+            <p>Follow the <a href="https://github.com/civita-network/civita-contributions/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">manual GitHub submission guide</a> and submit one unchanged ZIP to <a href="https://github.com/civita-network/civita-contributions" target="_blank" rel="noopener noreferrer">civita-contributions</a> in <code>civita-test-contributions/submissions/</code>. The <a href="https://github.com/civita-network/civita-contributions/blob/main/civita-test-contributions/README.md" target="_blank" rel="noopener noreferrer">Tests category requirements</a> list the package contents.</p>
+          </li>
+          <li>
+            <h3>Verify administrative acceptance</h3>
+            <p>GitHub Actions runs the common administrative checks and the Test validator for the submission directory. Open the pull request’s Checks tab for the result and follow the <a href="https://github.com/civita-network/civita-contributions/blob/main/CONTRIBUTING.md#troubleshoot-validation" target="_blank" rel="noopener noreferrer">validation troubleshooting instructions</a> for failures. A designated CIVITA maintainer verifies the exact submitted commit with trusted code and merges manually. The merge acknowledges receipt and archival only; scientific review and approval follow separately.</p>
+          </li>
+        </ol>
+      </div>
+      <div class="geometry-controls">
+        <button class="button" type="submit">Close</button>
+      </div>
+    </form>
+  </dialog>
   <script src="./resource-links.js"></script>
   <script type="module" src="./geometry-skill.mjs"></script>
+  <script type="module" src="./tests-skill.mjs"></script>
 </body>
 </html>

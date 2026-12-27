@@ -92,6 +92,8 @@
 .geometry-action { display: none; }
 [data-resource="geometry-library"] .geometry-action:not([hidden]) { display: inline-flex; }
 [data-resource="geometry-library"] .actions { align-items: flex-start; }
+.test-action { display: none; }
+[data-resource="tests"] .test-action:not([hidden]) { display: inline-flex; }
 
 .geometry-skill-download {
   flex-direction: column;
@@ -121,7 +123,7 @@
 
 .button.geometry-primary:hover:not(:disabled) { background: var(--accent); }
 
-:is(#geometry-dialog, #geometry-skill-dialog) {
+:is(#geometry-dialog, #geometry-skill-dialog, #test-skill-dialog) {
   width: min(42rem, calc(100% - 1rem));
   max-height: calc(100dvh - 1rem);
   padding: 0;
@@ -132,7 +134,7 @@
   color: var(--ink);
 }
 
-:is(#geometry-dialog, #geometry-skill-dialog)::backdrop { background: rgb(32 40 64 / .6); }
+:is(#geometry-dialog, #geometry-skill-dialog, #test-skill-dialog)::backdrop { background: rgb(32 40 64 / .6); }
 :is(#geometry-form, .geometry-dialog-layout) {
   display: grid;
   max-height: calc(100dvh - 1rem - 2px);
@@ -207,14 +209,14 @@
 .geometry-standards-guidance { display: none; }
 [data-resource="geometry-standards"] .geometry-standards-guidance { display: block; }
 
-#geometry-skill-dialog { width: min(52rem, calc(100% - 1rem)); }
-#geometry-skill-dialog :is(h2, h3, h4) { color: var(--primary); }
-#geometry-skill-dialog h3 { font-size: 1.05rem; }
-#geometry-skill-dialog h4 { font-size: .9rem; }
-#geometry-skill-dialog code { overflow-wrap: anywhere; font-size: .8125rem; }
-#geometry-skill-dialog a:not(.button) { color: var(--primary); text-decoration: underline; }
-#geometry-skill-dialog a.button { text-decoration: none; }
-#geometry-skill-dialog .geometry-form-content > p { max-width: none; }
+#geometry-skill-dialog, #test-skill-dialog { width: min(52rem, calc(100% - 1rem)); }
+:is(#geometry-skill-dialog, #test-skill-dialog) :is(h2, h3, h4) { color: var(--primary); }
+:is(#geometry-skill-dialog, #test-skill-dialog) h3 { font-size: 1.05rem; }
+:is(#geometry-skill-dialog, #test-skill-dialog) h4 { font-size: .9rem; }
+:is(#geometry-skill-dialog, #test-skill-dialog) code { overflow-wrap: anywhere; font-size: .8125rem; }
+:is(#geometry-skill-dialog, #test-skill-dialog) a:not(.button) { color: var(--primary); text-decoration: underline; }
+:is(#geometry-skill-dialog, #test-skill-dialog) a.button { text-decoration: none; }
+:is(#geometry-skill-dialog, #test-skill-dialog) .geometry-form-content > p { max-width: none; }
 
 .geometry-skill-steps, .geometry-workflows {
   margin: 0;

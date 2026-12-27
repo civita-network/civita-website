@@ -89,6 +89,8 @@ Scientific resources are publicly available. Website account and Geometry intake
 
 The [Generic Geometry Library](https://civita.network/explore#geometry-library) provides the **Contribute a New Geometry** dialog. Vetted CIVITA scientific working group members use the Geometry Authoring Skill to generate a contribution ZIP and submit that unchanged package to `civita-geometry-contributions/submissions/` in the [private unified contribution archive](https://github.com/civita-network/civita-contributions). Maintainer verification and merge acknowledge archival. Scientific approval, authoritative library integration, and formal release follow separate workflows.
 
+The [Tests](https://civita.network/explore#tests) page provides the **Contribute a New Test** dialog with **Download Test Development Skill** and **Copy GitHub Submission Prompt**. The package holds the Test Authoring and Test Auditing skills; the independent audit is optional. Contributors submit the unchanged candidate ZIP to `civita-test-contributions/submissions/` in the same archive, under the same safeguards. `node tests/e2e/contribute-test-guidance.mjs` checks the dialog, the download checksum, the exact prompt, focus handling, the unaffected Geometry dialog and a narrow layout, with the same settings as the other end-to-end tests.
+
 Run `node tests/e2e/website-suspension.mjs` after building with a public policy bundle. The test starts a local production server with synthetic legacy settings and blocks provider fetches.
 
 ## Project layout
