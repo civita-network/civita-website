@@ -1,6 +1,6 @@
 // Run against a production build or the public Website with Playwright and Chromium.
 // The Loading Histories entity, its twelve controlled vocabularies and the interactive illustration of the nine temporal
-// parametrizations (CIVITA-ADR-EDB-0021). Expected properties and terms are read from the authoritative Experimental
+// parametrizations, and the representative synthetic records of the entity page (CIVITA-ADR-EDB-0021). Expected properties and terms are read from the authoritative Experimental
 // Database JSON. The illustration must import the schema repository's temporal module at a resolved commit.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -92,6 +92,13 @@ try {
     assert.equal(labels.length, 13);
     assert.equal(labels.at(-1), "Units");
     assert.deepEqual(await group("Related entities").allTextContents(), ["Tests", "Boundary Interfaces"]);
+    // Representative synthetic records: a force preload and a feedback-loop CMOD target are drawn in separate panels.
+    await frame.locator("#examples > summary").click();
+    const exampleStatus = frame.locator('#examples p[role="status"]');
+    await frame.locator("#examples select").selectOption("feedback_flexure");
+    await exampleStatus.filter({ hasText: /never joined/ }).waitFor({ timeout: 30000 });
+    assert.deepEqual(await frame.locator("#examples svg text[data-label]").allTextContents(), ["Loading quantity (direct control): force [kN]",
+      "Control target (feedback_loop control): crack_mouth_opening_displacement [mm]"]);
     await noOverflow(page);
     await screenshot(page, `loading-histories-${width}`);
 
@@ -119,7 +126,7 @@ try {
     await sinusoid.locator("input").nth(0).fill("0");
     await sinusoid.locator("input").nth(1).fill("1");
     await sinusoid.getByRole("button", { name: "Draw" }).click();
-    await sinusoid.locator('p[role="status"]', { hasText: "Cycles in view: 5." }).waitFor({ timeout: 10000 });
+    await sinusoid.locator('p[role="status"]', { hasText: "Stage 1: cycles in view 5." }).waitFor({ timeout: 10000 });
     assert.equal(await sinusoid.locator("svg polyline").count(), 1);
     await noOverflow(page);
     await screenshot(page, `temporal-parametrizations-${width}`);
