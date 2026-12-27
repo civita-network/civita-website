@@ -1,0 +1,136 @@
+// Run against a production build or the public Website with Playwright and Chromium.
+// The Loading Histories entity, its twelve controlled vocabularies and the interactive illustration of the nine temporal
+// parametrizations (CIVITA-ADR-EDB-0021). Expected properties and terms are read from the authoritative Experimental
+// Database JSON. The illustration must import the schema repository's temporal module at a resolved commit.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const base = new URL(process.env.CIVITA_TEST_WEBSITE_URL ?? "http://127.0.0.1:3000");
+const raw = "https://raw.githubusercontent.com/civita-network/civita-experimental-database-schema/main/";
+const fetchJson = async path => (await fetch(raw + path)).json();
+const temporalModule = /^https:\/\/raw\.githubusercontent\.com\/civita-network\/civita-experimental-database-schema\/[0-9a-f]{40}\/tools\/loading_histories\/temporal\.mjs$/;
+
+const schema = await fetchJson("loading_histories.schema.json");
+const properties = Object.keys(schema.properties);
+const vocabularies = ["loading_categories", "loading_quantities", "condition_bases", "loading_history_qualifiers",
+  "environmental_media", "chemical_species", "pressure_references", "boundary_interface_roles", "control_modes",
+  "control_transformations", "termination_criterion_types", "temporal_parametrizations"];
+const terms = Object.fromEntries(await Promise.all(vocabularies.map(async id =>
+  [id, (await fetchJson("concrete-experimental-database-vocab/" + id + ".json")).entries.map(({ term }) => term)])));
+assert.equal(terms.temporal_parametrizations.length, 9);
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
+
+async function newPage(options) {
+  const context = await browser.newContext(options);
+  const failed = [];
+  await context.route(url => url.protocol === "https:", async route => {
+    if (process.env.CIVITA_TEST_USE_FETCH_PROXY !== "1") return route.continue();
+    const response = await fetch(route.request().url());
+    const headers = Object.fromEntries(response.headers);
+    delete headers["content-encoding"];
+    delete headers["content-length"];
+    await route.fulfill({ status: response.status, headers, body: Buffer.from(await response.arrayBuffer()) });
+  });
+  const page = await context.newPage();
+  const errors = [];
+  const requests = [];
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => requests.push(request.url()));
+  page.on("requestfailed", request => failed.push(request.url() + " " + request.failure()?.errorText));
+  page.on("response", response => { if (response.status() >= 400) failed.push(response.url() + " HTTP " + response.status()); });
+  return { page, errors, requests, failed };
+}
+
+const frameOf = page => page.frameLocator('iframe[title="CIVITA scientific resources"]');
+const screenshot = (page, name) => process.env.CIVITA_TEST_SCREENSHOTS &&
+  page.screenshot({ path: resolve(process.env.CIVITA_TEST_SCREENSHOTS, name + ".png"), fullPage: true });
+
+async function loaded(page, frame, pattern) {
+  await frame.locator("#count").filter({ hasText: pattern }).waitFor({ timeout: 30000 });
+  const inner = page.frames().find(candidate => candidate.url().includes("/civita-browser/"));
+  await inner.waitForFunction(() => document.querySelector("#spinner").hidden, null, { timeout: 30000 });
+  assert.equal(await frame.locator("#status-box.error").count(), 0, await frame.locator("#status-message").textContent());
+}
+
+async function illustration(frame, term) {
+  const card = frame.locator("#entries details.entry").filter({
+    has: frame.locator(".identifier", { hasText: new RegExp("^" + term + "$") })
+  }).first();
+  await card.locator("> summary").click();
+  const preview = card.locator(".temporal-preview");
+  await preview.locator('p[role="status"]').filter({ hasNotText: /^Evaluating/ }).waitFor({ state: "attached", timeout: 30000 });
+  assert.equal(await preview.locator(".temporal-message.error").count(), 0, term);
+  return preview;
+}
+
+async function noOverflow(page) {
+  const inner = page.frames().find(candidate => candidate.url().includes("/civita-browser/"));
+  const overflow = await inner.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(overflow <= 0, "horizontal overflow " + overflow);
+}
+
+try {
+  for (const width of [1440, 390]) {
+    const mobile = width === 390;
+    const view = await newPage(mobile
+      ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true }
+      : { viewport: { width, height: 1000 } });
+    const { page } = view;
+    const frame = frameOf(page);
+
+    // Entity page: draft notice, properties, the twelve vocabularies and related entities.
+    await page.goto(new URL("/explore#loading-histories", base).href);
+    await loaded(page, frame, new RegExp("^" + properties.length + " properties"));
+    assert.equal(await frame.locator("#page-title").textContent(), "Loading Histories");
+    assert.match(await frame.locator("#notice").textContent(), /CIVITA-ADR-EDB-0021[\s\S]*not a formal release/);
+    const group = name => frame.locator("#resource-links .resource-link-group").filter({ hasText: name }).locator("button");
+    const labels = await group("Controlled vocabularies").allTextContents();
+    assert.equal(labels.length, 13);
+    assert.equal(labels.at(-1), "Units");
+    assert.deepEqual(await group("Related entities").allTextContents(), ["Tests", "Boundary Interfaces"]);
+    await noOverflow(page);
+    await screenshot(page, `loading-histories-${width}`);
+
+    // Every vocabulary lists every authoritative term at its fragment.
+    for (const id of vocabularies) {
+      await page.goto(new URL("/explore#" + id, base).href);
+      await loaded(page, frame, terms[id].length + " terms");
+    }
+
+    // Interactive illustration of each parametrization, evaluated with the temporal module at the vocabulary commit.
+    await page.goto(new URL("/explore#temporal_parametrizations", base).href);
+    await loaded(page, frame, "9 terms");
+    for (const term of terms.temporal_parametrizations) {
+      const preview = await illustration(frame, term);
+      const drawn = await preview.locator("svg").evaluate(svg => svg.querySelectorAll("polyline, rect[data-band], circle").length);
+      assert.ok(drawn > 0, term);
+    }
+    const imports = view.requests.filter(url => url.endsWith("/tools/loading_histories/temporal.mjs"));
+    assert.equal(imports.length, 1);
+    assert.match(imports[0], temporalModule);
+    // Two million cycles are drawn as an envelope; zooming in resolves the individual cycles.
+    const sinusoid = frame.locator("#entries details.entry").filter({ has: frame.locator(".identifier", { hasText: /^sinusoidal$/ }) }).first()
+      .locator(".temporal-preview");
+    assert.equal(await sinusoid.locator("svg rect[data-band]").count(), 1);
+    await sinusoid.locator("input").nth(0).fill("0");
+    await sinusoid.locator("input").nth(1).fill("1");
+    await sinusoid.getByRole("button", { name: "Draw" }).click();
+    await sinusoid.locator('p[role="status"]', { hasText: "Cycles in view: 5." }).waitFor({ timeout: 10000 });
+    assert.equal(await sinusoid.locator("svg polyline").count(), 1);
+    await noOverflow(page);
+    await screenshot(page, `temporal-parametrizations-${width}`);
+
+    assert.deepEqual(view.errors, []);
+    assert.deepEqual(view.failed.filter(url => !/\/_vercel\/|favicon/.test(url)), []);
+    console.log("Loading Histories passed at width", width);
+    await page.close();
+  }
+  console.log(`Loading Histories (${properties.length} properties, schema ${schema.metadata.version} ${schema.metadata.status}; ` +
+    `${vocabularies.length} vocabularies; ${terms.temporal_parametrizations.length} temporal parametrizations) passed.`);
+} finally {
+  await browser.close();
+}

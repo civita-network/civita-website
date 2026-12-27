@@ -42,6 +42,12 @@ const published = {
   "test_types": "Test Types",
   // Published with their approved terms (CIVITA-ADR-EDB-0016).
   "conditioning_types": "Conditioning Types", "conditioning_purposes": "Conditioning Purposes",
+  // The Loading Histories entity and its twelve vocabularies (CIVITA-ADR-EDB-0021).
+  "loading-histories": "Loading Histories", "loading_categories": "Loading Categories", "loading_quantities": "Loading Quantities",
+  "condition_bases": "Condition Bases", "loading_history_qualifiers": "Loading History Qualifiers", "environmental_media": "Environmental Media",
+  "chemical_species": "Chemical Species", "pressure_references": "Pressure References", "boundary_interface_roles": "Boundary Interface Roles",
+  "control_modes": "Control Modes", "control_transformations": "Control Transformations", "termination_criterion_types": "Termination Criterion Types",
+  "temporal_parametrizations": "Temporal Parametrizations",
 };
 const unpublished = ["boundary_interface_types", "test_types_library", "curing_conditions", "unknown-resource"];
 
@@ -53,7 +59,7 @@ const entityLabels = {
   literature_sources: "Literature Sources", keywords: "Keywords", material_batches: "Material Batches", geometries: "Geometries",
   reinforcement_layouts: "Reinforcement Layouts", reinforcement_materials: "Reinforcement Materials",
   reinforcement_components: "Reinforcement Components", printing_variables: "Printing Variables", specimens: "Specimens",
-  tests: "Tests", boundary_interfaces: "Boundary Interfaces",
+  tests: "Tests", boundary_interfaces: "Boundary Interfaces", loading_histories: "Loading Histories",
 };
 const entities = order.filter(key => entityLabels[key]);
 assert.equal(entities.length, Object.keys(entityLabels).length);
@@ -63,7 +69,10 @@ assert.equal(entities.length, Object.keys(entityLabels).length);
 const vocabularyIds = Object.fromEntries(["source-types", "materials_class", "cement_types", "fly_ash_classes", "aggregate_types",
   "superplasticizer_types", "water_reducer_types", "air_entrainment_types", "rheology_modifier_types",
   "hydration_accelerator_types", "fiber_types", "reinforcement_material_types", "structural_form_types", "test_types",
-  "conditioning_types", "conditioning_purposes"]
+  "conditioning_types", "conditioning_purposes", ...Object.keys(published).filter(id => /^[a-z_]+$/.test(id) &&
+    ["loading_categories", "loading_quantities", "condition_bases", "loading_history_qualifiers", "environmental_media",
+      "chemical_species", "pressure_references", "boundary_interface_roles", "control_modes", "control_transformations",
+      "termination_criterion_types", "temporal_parametrizations"].includes(id))]
   .map(id => [id === "source-types" ? "source_types" : id, published[id]]));
 function references(value, found = []) {
   if (Array.isArray(value)) value.forEach(item => references(item, found));

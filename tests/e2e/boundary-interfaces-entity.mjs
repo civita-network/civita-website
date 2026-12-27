@@ -84,9 +84,10 @@ try {
     await page.goto(new URL("/explore#tests", base).href);
     await loaded(page, frame, "14 properties");
     if (mobile) await frame.locator("#navigation-toggle").click();
-    // Boundary Interfaces is the last registered entity of the Experimental Database hierarchy (CIVITA-ADR-INF-0008).
+    // Boundary Interfaces follows Tests and precedes Loading Histories in hierarchy order (CIVITA-ADR-INF-0008,
+    // CIVITA-ADR-EDB-0021); Measurement Devices, between them in the hierarchy, is not registered.
     const entities = await frame.locator('#tree-experimental-database [data-kind="entity"]').allTextContents();
-    assert.equal(entities.at(-1), "Boundary Interfaces");
+    assert.deepEqual(entities.slice(-3), ["Tests", "Boundary Interfaces", "Loading Histories"]);
     for (const label of ["Boundary Interface Types", "Devices and Supports", "Thermal Boundary Conditions", "Hygral Boundary Conditions"]) {
       assert.equal(entities.includes(label), false, label);
     }
