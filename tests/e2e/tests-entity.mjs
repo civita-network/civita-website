@@ -1,6 +1,6 @@
 // Run against a production build or the public Website with Playwright and Chromium.
 // Expected properties, units, test types and standards are read from the authoritative Experimental Database JSON. Test
-// Types is published with its first approved definition (CIVITA-ADR-EDB-0015); Conditioning Types and Conditioning
+// Types is published with its approved definitions (CIVITA-ADR-EDB-0015, CIVITA-ADR-EDB-0019); Conditioning Types and Conditioning
 // Purposes are published with their approved terms (CIVITA-ADR-EDB-0016).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -97,7 +97,7 @@ try {
     const notice = await frame.locator("#notice").textContent();
     assert.ok(await frame.locator("#notice").isVisible());
     for (const phrase of ["approved", "progressive scientific development", "unconfined_compression (CIVITA-ADR-EDB-0015)",
-      "validated locally against the schema", "experimental record ingestion are not yet available",
+      "splitting_tension (CIVITA-ADR-EDB-0019)", "validated locally against the schema", "experimental record ingestion are not yet available",
       "Conditioning Types and Conditioning Purposes vocabularies", "(CIVITA-ADR-EDB-0016) are approved and published",
       "not a formal release"]) {
       assert.ok(notice.includes(phrase), phrase);
@@ -183,9 +183,13 @@ try {
       const target = approved.schema.split("#")[1].slice(1).split("/").reduce((node, part) => node[part], schema);
       const standards = await definition.locator(".entry-field").filter({ hasText: "Applicable standards" }).textContent();
       for (const designation of target.properties.test_standard.enum) {
+        // A title is shown where the catalogue records one; AS 1012.10 has none (CIVITA-ADR-EDB-0019).
         const { status, title } = schema["x-civita-test-standards"][designation];
-        for (const text of [designation, status, title]) assert.ok(standards.includes(text), designation + " " + text);
+        for (const text of [designation, status, title].filter(text => text !== undefined)) {
+          assert.ok(standards.includes(text), designation + " " + text);
+        }
       }
+      assert.ok(!standards.includes("undefined"), approved.term);
       const documentation = body.locator(".entry-field").filter({ has: frame.locator("h3", { hasText: /^Scientific documentation$/ }) });
       const links = await documentation.locator("a").evaluateAll(nodes => nodes.map(node => node.href));
       assert.ok(links.includes("https://github.com/civita-network/civita-documentation/blob/main/main.pdf"), links.join());
