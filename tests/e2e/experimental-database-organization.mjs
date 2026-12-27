@@ -25,6 +25,8 @@ const fetchJson = async path => {
 const published = {
   "geometry-library": "Geometry Library", "reinforcement-library": "Reinforcement Library",
   "bar-designations": "Bar Designations", "geometry-standards": "Geometry Standards",
+  // CIVITA-ADR-0017: the CIVITA-wide Units Library.
+  "units": "Units",
   "experimental-database": "Experimental Database",
   "literature-sources": "Literature Sources", "source-types": "Literature Source Types", "keywords": "Keywords",
   "material-batches": "Material Batches", "materials_class": "Material Classes", "cement_types": "Cement Types",
@@ -181,12 +183,12 @@ try {
       const id = Object.keys(published).find(candidate => published[candidate] === entityLabels[key]);
       assert.equal(await frame.locator("#tree-" + id).count(), associations[key].length ? 1 : 0, key);
     }
-    // Global Resources is unchanged.
+    // Global Resources keeps its resources, with Units added under Controlled Vocabularies (CIVITA-ADR-0017).
     const global = await frame.locator("#navigation > details.nav-group").first().evaluate(group =>
       [...group.querySelectorAll(":scope > .tree-children > details")].map(category =>
         [category.querySelector("summary").textContent, [...category.querySelectorAll(".resource")].map(node => node.textContent)]));
     assert.deepEqual(global, [["Libraries", ["Geometry Library", "Reinforcement Library"]],
-      ["Controlled Vocabularies", ["Bar Designations", "Geometry Standards"]]]);
+      ["Controlled Vocabularies", ["Bar Designations", "Geometry Standards", "Units"]]]);
     await frame.locator('button.tree-toggle[aria-controls="tree-material-batches"]').click();
     await noOverflow(page, frame);
     await screenshot(page, `edb-navigation-${width}`);
