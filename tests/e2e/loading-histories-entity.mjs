@@ -1,6 +1,7 @@
 // Run against a production build or the public Website with Playwright and Chromium.
 // The Loading Histories entity, its twelve controlled vocabularies and the interactive illustration of the nine temporal
-// parametrizations, and the representative synthetic records of the entity page (CIVITA-ADR-EDB-0021). Expected properties and terms are read from the authoritative Experimental
+// parametrizations, and the representative synthetic records of the entity page (CIVITA-ADR-EDB-0021; corrective
+// conventions LH-R05, LH-R07a and LH-R08 of LH-T08.1). Expected properties and terms are read from the authoritative Experimental
 // Database JSON. The illustration must import the schema repository's temporal module at a resolved commit.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -99,6 +100,20 @@ try {
     await exampleStatus.filter({ hasText: /never joined/ }).waitFor({ timeout: 30000 });
     assert.deepEqual(await frame.locator("#examples svg text[data-label]").allTextContents(), ["Loading quantity (direct control): force [kN]",
       "Control target (feedback_loop control): crack_mouth_opening_displacement [mm]"]);
+    // Conservative evaluation (LH-R07a): the event-dependent CMOD stage shows its initial point only, with the note.
+    assert.equal(await frame.locator("#examples svg").nth(1).locator("polyline").count(), 0);
+    assert.match(await exampleStatus.textContent(), /actual stage duration is not established; only the initial value is shown/);
+    // Mixed-control repeated sequence (LH-R08): each constituent in the panel of its own effective quantity.
+    await frame.locator("#examples select").selectOption("sequence_mixed_control");
+    await exampleStatus.filter({ hasText: /never joined/ }).waitFor({ timeout: 30000 });
+    assert.deepEqual(await frame.locator("#examples svg text[data-label]").allTextContents(), ["Loading quantity (direct control): force [N]",
+      "Control target (feedback_loop control): crack_mouth_opening_displacement [mm]"]);
+    // Repetition boundaries (LH-R05): one panel; the excluded observation at 2 s and the left limit at 4 s are open markers.
+    await frame.locator("#examples select").selectOption("sequence_boundaries");
+    await exampleStatus.filter({ hasNotText: /Evaluating|never joined/ }).waitFor({ timeout: 30000 });
+    assert.equal(await frame.locator("#examples svg").count(), 1);
+    assert.equal(await frame.locator('#examples svg circle[data-marker="open"]').count(), 2);
+    assert.equal(await frame.locator('#examples svg circle[data-marker="filled"]').count(), 2);
     await noOverflow(page);
     await screenshot(page, `loading-histories-${width}`);
 
