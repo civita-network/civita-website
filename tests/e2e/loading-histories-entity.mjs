@@ -114,6 +114,9 @@ try {
     assert.equal(await frame.locator("#examples svg").count(), 1);
     assert.equal(await frame.locator('#examples svg circle[data-marker="open"]').count(), 2);
     assert.equal(await frame.locator('#examples svg circle[data-marker="filled"]').count(), 2);
+    // The longest example label keeps the panel within the viewport.
+    const right = await frame.locator("#examples .temporal-preview select").evaluate(node => node.getBoundingClientRect().right);
+    assert.ok(right <= width, "examples select right edge " + right + " px at " + width + " px");
     await noOverflow(page);
     await screenshot(page, `loading-histories-${width}`);
 
