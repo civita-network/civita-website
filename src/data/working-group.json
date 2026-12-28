@@ -1,7 +1,7 @@
 {
   "metadata": {
     "sourceUrl": "https://github.com/civita-network/civita-documentation/blob/main/working_group.tex",
-    "sourceCommitSha": "ba16013689b9df2042499658374bf90d4275e35e"
+    "sourceCommitSha": "27f756af6188413875194419dda923f181dd39d2"
   },
   "members": [
     {
@@ -58,6 +58,11 @@
       "name": "Ehab Hamed",
       "institution": "University of New South Wales",
       "country": "Australia"
+    },
+    {
+      "name": "Emina Hadžalić",
+      "institution": "University of Rijeka",
+      "country": "Croatia"
     },
     {
       "name": "Eric Landis",
@@ -168,6 +173,11 @@
       "name": "Md Asifur Rahman",
       "institution": "The University of Alabama",
       "country": "United States"
+    },
+    {
+      "name": "Mladena Luković",
+      "institution": "Delft University of Technology",
+      "country": "Netherlands"
     },
     {
       "name": "Mohammed Alnaggar",
