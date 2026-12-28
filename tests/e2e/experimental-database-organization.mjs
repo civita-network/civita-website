@@ -48,8 +48,10 @@ const published = {
   "chemical_species": "Chemical Species", "pressure_references": "Pressure References", "boundary_interface_roles": "Boundary Interface Roles",
   "control_modes": "Control Modes", "control_transformations": "Control Transformations", "termination_criterion_types": "Termination Criterion Types",
   "temporal_parametrizations": "Temporal Parametrizations",
+  // Published with its first approved type, the platen (CIVITA-ADR-EDB-0018, BI-T07).
+  "boundary_interface_types": "Boundary Interface Types",
 };
-const unpublished = ["boundary_interface_types", "test_types_library", "curing_conditions", "unknown-resource"];
+const unpublished = ["test_types_library", "curing_conditions", "unknown-resource"];
 
 // BR-ORG-12: the root entity, then the children array of database_hierarchy.json.
 const hierarchy = await fetchJson("database_hierarchy.json");
@@ -72,7 +74,7 @@ const vocabularyIds = Object.fromEntries(["source-types", "materials_class", "ce
   "conditioning_types", "conditioning_purposes", ...Object.keys(published).filter(id => /^[a-z_]+$/.test(id) &&
     ["loading_categories", "loading_quantities", "condition_bases", "loading_history_qualifiers", "environmental_media",
       "chemical_species", "pressure_references", "boundary_interface_roles", "control_modes", "control_transformations",
-      "termination_criterion_types", "temporal_parametrizations"].includes(id))]
+      "termination_criterion_types", "temporal_parametrizations", "boundary_interface_types"].includes(id))]
   .map(id => [id === "source-types" ? "source_types" : id, published[id]]));
 function references(value, found = []) {
   if (Array.isArray(value)) value.forEach(item => references(item, found));

@@ -184,7 +184,7 @@ try {
     await overviewShown(page, frame);
 
     // Unknown and unpublished resources fall back to the Overview, the new default.
-    for (const hash of ["unknown-resource", "boundary_interface_types"]) {
+    for (const hash of ["unknown-resource", "curing_conditions"]) {
       await page.goto(new URL("/explore#" + hash, base).href);
       await overviewShown(page, frame);
     }

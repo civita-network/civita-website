@@ -83,8 +83,6 @@ try {
     const start = entities.indexOf("Specimens");
     assert.deepEqual(entities.slice(start, start + 2), ["Specimens", "Tests"]);
     for (const legacy of ["Test Types Library", "Curing Conditions", "Observed Mechanisms"]) assert.equal(entities.includes(legacy), false);
-    const navigation = await frame.locator("#navigation").textContent();
-    assert.equal(navigation.includes("Boundary Interface Types"), false);
     await frame.locator('#tree-experimental-database [data-kind="entity"]', { hasText: /^Tests$/ }).click();
     await loaded(page, frame, "14 properties");
     assert.equal(new URL(page.url()).hash, "#tests");
@@ -256,7 +254,7 @@ try {
     await screenshot(page, `conditioning-purposes-${width}`);
 
     // An unregistered vocabulary link falls back like any unknown resource, to the Overview (CIVITA-ADR-INF-0007).
-    await page.goto(new URL("/explore#boundary_interface_types", base).href);
+    await page.goto(new URL("/explore#curing_conditions", base).href);
     await frame.locator("#landing").waitFor({ timeout: 30000 });
     assert.equal(await frame.locator("#page-title").textContent(), "CIVITA Browser");
     await page.goto(new URL("/explore#tests", base).href);
