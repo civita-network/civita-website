@@ -683,6 +683,7 @@
             <a class="button" id="source-link" target="_blank" rel="noopener noreferrer">GitHub source</a>
             <button class="button geometry-action" id="geometry-skill-open" type="button" aria-haspopup="dialog" aria-controls="geometry-skill-dialog" hidden>Contribute a New Geometry</button>
             <button class="button test-action" id="test-skill-open" type="button" aria-haspopup="dialog" aria-controls="test-skill-dialog" hidden>Contribute a New Test</button>
+            <button class="button boundary-interface-action" id="boundary-interface-resources-open" type="button" aria-haspopup="dialog" aria-controls="boundary-interface-resources-dialog" hidden>Development Resources</button>
             <button class="button" id="refresh" type="button">Refresh</button>
           </div>
         </div>
@@ -3655,8 +3656,177 @@ Use this prompt with a coding agent that has access to the completed Test candid
       </div>
     </form>
   </dialog>
+  <dialog id="boundary-interface-resources-dialog" aria-labelledby="boundary-interface-resources-title" aria-describedby="boundary-interface-resources-summary">
+    <form class="geometry-dialog-layout" method="dialog">
+      <div class="geometry-form-content" tabindex="0" aria-labelledby="boundary-interface-resources-title" autofocus>
+        <h2 id="boundary-interface-resources-title">Boundary Interface Development Resources</h2>
+        <p id="boundary-interface-resources-summary">Researchers developing or independently reviewing an individual candidate Boundary Interface type use these development and verification resources (BI-F11, CIVITA-ADR-EDB-0018). They are not canonical Boundary Interface Type definitions and not Skills: the approved types and their definitions are those of the <a href="/explore#boundary_interface_types" target="_parent" data-bi-types>Boundary Interface Types</a> vocabulary. The authoritative documents are maintained on GitHub in the Experimental Database Schema repository.</p>
+        <ul class="geometry-skill-steps bi-resources">
+          <li id="bi-resource-guidelines" data-bi-resource="guidelines">
+            <h3>Scientific Development Guidelines</h3>
+            <p>Minimum scientific deliverables and acceptance conditions for developing an individual canonical Boundary Interface type. Published from <code>BOUNDARY_INTERFACE_DEVELOPMENT_GUIDELINES.md</code> at <code>4ce99f9</code>. Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; the attribution and licensing terms are stated in the document’s License section.</p>
+            <div class="geometry-references">
+              <a class="button geometry-primary" href="https://github.com/civita-network/civita-experimental-database-schema/blob/main/BOUNDARY_INTERFACE_DEVELOPMENT_GUIDELINES.md" target="_blank" rel="noopener noreferrer">Scientific Development Guidelines on GitHub</a>
+              <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACE_DEVELOPMENT_GUIDELINES.md" target="_blank" rel="noopener noreferrer">Published revision</a>
+            </div>
+            <details class="bi-document">
+              <summary>Read the complete Scientific Development Guidelines</summary>
+              <article class="bi-markdown" aria-label="Scientific Development Guidelines">
+<h4>Boundary Interface scientific development guidelines</h4>
+<p>These guidelines state the minimum scientific deliverables and acceptance conditions for developing an individual canonical Boundary Interface type of the Experimental Database. They apply to researchers and to AI-assisted development agents. They implement decision BI-F11 of <a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-EDB-0018-boundary-interfaces-finalization-plan.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-EDB-0018</a>, approved by the CIVITA project leader on 2026-12-27.</p>
+<p>They are not an Authoring Master Prompt or a Skill. They prescribe no sequence of scientific decisions and no dialogue structure. Where they summarize an approved decision, the decision record and the authoritative files govern:</p>
+<div class="bi-table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Source</th><th>Governs</th></tr></thead><tbody><tr><td><a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-EDB-0014-boundary-interfaces-entity.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-EDB-0014</a> (BI-01 to BI-17)</td><td>Scientific architecture of the entity</td></tr><tr><td><a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-EDB-0018-boundary-interfaces-finalization-plan.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-EDB-0018</a> (BI-F01 to BI-F11)</td><td>Development plan, documentation and illustration requirements</td></tr><tr><td><a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-EDB-0019-boundary-interface-figure-design-standard.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-EDB-0019</a> (BIF-D01 to BIF-D16) and <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/boundary-interface-figures/README.md" target="_blank" rel="noopener noreferrer"><code>boundary-interface-figures/</code></a></td><td>Canonical reference illustrations</td></tr><tr><td><a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACES_ENTITY.md" target="_blank" rel="noopener noreferrer"><code>BOUNDARY_INTERFACES_ENTITY.md</code></a>, <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/boundary_interfaces.schema.json" target="_blank" rel="noopener noreferrer"><code>boundary_interfaces.schema.json</code></a>, <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/concrete-experimental-database-vocab/boundary_interface_types.json" target="_blank" rel="noopener noreferrer"><code>boundary_interface_types.json</code></a>, <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/tools/validation/boundary_interfaces.mjs" target="_blank" rel="noopener noreferrer"><code>tools/validation/boundary_interfaces.mjs</code></a></td><td>Record structure, vocabulary entry format, validation and integration procedure</td></tr><tr><td><a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-0016-unified-scientific-contributions.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-0016</a>, with the applicable safeguards of <a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-0015-private-geometry-zip-submissions.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-0015</a></td><td>Contribution submission, review and integration</td></tr></tbody></table></div>
+<p>Use the current GitHub <code>main</code> of each source and record the revisions used. The independent review checklist is <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACE_AUDIT_CHECKLIST.md" target="_blank" rel="noopener noreferrer" data-bi-resource-link="audit-checklist"><code>BOUNDARY_INTERFACE_AUDIT_CHECKLIST.md</code></a>.</p>
+<h5>1. Scientific scope and necessity</h5>
+<p>Establish and record:</p>
+<ul>
+<li>the physical interface represented: a distinct component, a surrounding medium, or a treated or exposed specimen surface through which interactions with the specimen are established, controlled or restricted during testing (BI-01). An interface need not be a discrete apparatus component;</li>
+<li>its scientific purpose and applicability;</li>
+<li>its distinction from Measurement Devices, Loading Histories (prescribed actions and histories), pretest conditioning (Tests) and experimental observations (Data);</li>
+<li>whether an existing canonical type, with its approved parameters, can already represent the configuration;</li>
+<li>the scientific justification for a new canonical type.</li>
+</ul>
+<p>Canonical types are distinguished by scientifically meaningful physical configurations, independently of particular test applications and computational boundary conditions (BI-02). A new type is justified only where existing approved parameters cannot adequately describe the configuration. One record represents one physical interface configuration (BI-03); a definition must not require grouping physically distinct components in one record.</p>
+<h5>2. Canonical scientific definition</h5>
+<p>Provide:</p>
+<ul>
+<li>the canonical name, in the lowercase underscore convention;</li>
+<li>the scientific definition;</li>
+<li>scope and applicability;</li>
+<li>physical characterization;</li>
+<li>scientific limitations;</li>
+<li>aliases, only where scientifically justified, following the approved alias rules (BI-12 and the alias section of the entity guide);</li>
+<li>relevant scientific literature and experimental standards, when applicable and available.</li>
+</ul>
+<p>Do not invent references, standards, numerical values or scientific evidence. Identify any reference that cannot be verified as unresolved.</p>
+<h5>3. Type-specific parametrization</h5>
+<p>Geometrical and physical parametrization is determined individually for each type (BI-06, BI-08). There is no universal geometrical descriptor, classification of physical phenomena or set of common parameters. Where parameters are scientifically necessary, define for each:</p>
+<ul>
+<li>scientific meaning;</li>
+<li>data type and unit;</li>
+<li>required, optional or conditional status;</li>
+<li>permissible values and constraints;</li>
+<li>dependencies and mutually exclusive alternatives;</li>
+<li>the geometrical reference convention used.</li>
+</ul>
+<p>Positions and orientations use the coordinate system of the specimen Geometry. A type-specific local convention is admissible only when its relationship to that system is unambiguous (BI-05). State units for numerical parameters as the entity guide requires (<code>x-civita-unit</code>), consistently with the CIVITA-wide Units Library (<a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-0017-civita-wide-units-library.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-0017</a>); do not anticipate its pending unit decisions.</p>
+<p>Require only information essential to the definition; supplementary information is optional. Do not infer unreported properties, introduce arbitrary defaults or impose unnecessary parameters. Keep test parameters, prescribed actions and observations in their own entities (BI-08, BI-10). A type without meaningful quantitative parametrization is admissible when scientifically justified.</p>
+<h5>4. Reference illustrations</h5>
+<p>An illustration is required when text and parameter definitions cannot communicate the physical configuration unambiguously (BI-F02). When it is omitted, record the scientific justification.</p>
+<p>When an illustration is supplied, including when it is required, apply the Boundary Interface Figure Design Standard (<a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/boundary-interface-figures/boundary_interface_figure_design_standard.json" target="_blank" rel="noopener noreferrer"><code>boundary_interface_figure_design_standard.json</code></a> and its <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/boundary-interface-figures/README.md" target="_blank" rel="noopener noreferrer">README</a>):</p>
+<ul>
+<li>LaTeX/TikZ source with the authoritative shared and pinned styles (BIF-D11, BIF-D12);</li>
+<li>panel content and organization chosen for scientific purpose, with no fixed panel count (BIF-D02, BIF-D03);</li>
+<li>retained editable source and reproducibly generated PDF and SVG;</li>
+<li>a scientifically accurate caption with the correspondence between every illustrated symbol and its schema identifier (BIF-D06, BIF-D10);</li>
+<li>verified physical correctness, legibility, grayscale distinguishability and nonprescription (BIF-D04, BIF-D07, BIF-D08, BIF-D13).</li>
+</ul>
+<h5>5. Schema and validation</h5>
+<p>Prepare candidate resources compatible with the current entity architecture, as applicable:</p>
+<ul>
+<li>a candidate vocabulary entry in the format of the entity guide;</li>
+<li>a type-specific JSON Schema definition, or <code>&quot;parameters&quot;: false</code> for a zero-parameter type;</li>
+<li>intrinsic semantic validation requirements, only where JSON Schema cannot express an approved constraint (BI-14);</li>
+<li>representative positive and negative validation examples, in numbers proportionate to the constraints;</li>
+<li>the verification evidence actually obtained.</li>
+</ul>
+<p>Validation addresses intrinsic record admissibility only. Dataset-level checks (parent resolution, specimen geometry compatibility, interface compatibility, consistency with Test parameters, graphical reconstruction) are future activities (BI-15) and must not be represented as intrinsic rules. Omitted optional information must produce no error or warning (BI-09).</p>
+<p>An unapproved candidate type must not become admissible to the production validator. Test candidates with isolated resources or an equivalent controlled procedure, for example a copy of the authoritative resources with the candidate added. Leave the production schema, vocabulary and semantic validator registry unchanged, and confirm that the unmodified production validator still rejects the candidate type.</p>
+<h5>6. Scientific documentation and provenance</h5>
+<p>Keep records sufficient to establish:</p>
+<ul>
+<li>the scientific decisions made and the evidence supporting them;</li>
+<li>researcher confirmation of each consequential decision, and unresolved issues;</li>
+<li>the authoritative source revisions used;</li>
+<li>the origin and identity of generated artifacts, with checksums;</li>
+<li>validation procedures and actual results;</li>
+<li>known limitations and deferred matters.</li>
+</ul>
+<p>Retain an interaction record consistent with existing CIVITA contribution conventions (for example, the <code>INTERACTION.md</code> record with declared fidelity used for Tests under <a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-INF-0009-test-development-skills-and-contribution-category.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-INF-0009</a>). State whether it is verbatim, reconstructed or incomplete. Never present reconstructed material as a verbatim transcript. Protect confidential information, and respect contributor authorization and intellectual property; canonical illustrations are dedicated under CC0 1.0 (BIF-D14).</p>
+<h5>7. Candidate deliverables</h5>
+<div class="bi-table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Deliverable</th><th>Requirement</th></tr></thead><tbody><tr><td>Canonical scientific definition (Section 2)</td><td>Mandatory</td></tr><tr><td>Scientific decision and provenance records (Section 6)</td><td>Mandatory</td></tr><tr><td>Candidate vocabulary entry</td><td>Mandatory</td></tr><tr><td>Validation evidence applicable to the candidate</td><td>Mandatory</td></tr><tr><td>Researcher confirmation</td><td>Mandatory</td></tr><tr><td>Type-specific parametrization and schema definition</td><td>Conditional on scientific necessity</td></tr><tr><td>Intrinsic semantic validation specification</td><td>Conditional</td></tr><tr><td>Illustration source, generated PDF and SVG, caption</td><td>Conditional (Section 4)</td></tr><tr><td>Literature and experimental standards</td><td>When applicable and available</td></tr><tr><td>Audit reports and finding dispositions</td><td>When an audit was performed</td></tr><tr><td>Authorized supporting materials</td><td>Optional</td></tr></tbody></table></div>
+<p>A type without type-specific parameters must still demonstrate compatibility with the schema and validation architecture.</p>
+<p>For a ZIP package, follow the existing CIVITA contribution conventions: the filename <code>&lt;lastname&gt;_&lt;YYYY&gt;_&lt;MM&gt;_&lt;DD&gt;_&lt;n&gt;_&lt;resource_name&gt;.zip</code>, SHA-256 checksums for integrity, and preservation of the original bytes with a new file for every revision (CIVITA-ADR-0016 SC-03; CIVITA-ADR-0015 GS-03, GS-05). These guidelines establish no package layout, manifest schema or archive admission specification. No Boundary Interface submission category is currently registered in the contribution archive.</p>
+<h5>8. Independent auditing and approval</h5>
+<p>These stages are distinct:</p>
+<ol>
+<li><strong>Candidate development</strong>, confirmed by the researcher.</li>
+<li><strong>Independent AI-assisted audit</strong> before submission, optional, as in the Tests precedent (CIVITA-ADR-INF-0009 A-3), using the <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACE_AUDIT_CHECKLIST.md" target="_blank" rel="noopener noreferrer" data-bi-resource-link="audit-checklist">audit checklist</a>.</li>
+<li><strong>Authorized scientific review and explicit approval</strong>, required before canonical adoption.</li>
+<li><strong>Administrative archival</strong>, only where an authorized submission route exists (CIVITA-ADR-0016 SC-05).</li>
+<li><strong>Formal integration and deployment</strong> in the authoritative resources, following the integration procedure of the <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACES_ENTITY.md#integrating-an-approved-boundary-interface-type" target="_blank" rel="noopener noreferrer">entity guide</a>.</li>
+</ol>
+<p>Do not infer scientific approval or integration authorization from automated validation, package completion, archival or an AI-generated audit recommendation.</p>
+<h5>9. Flexibility</h5>
+<p>These guidelines set minimum scientific requirements, not an authoring methodology. Researchers may use individual scientific discussions, conventional scientific documentation, AI-assisted development or other suitable methods. No dedicated Skill or Master Prompt is required. They have been checked for consistency against the accepted platen candidate only; they have not been empirically qualified for environmental or other nonmechanical interfaces.</p>
+<h5>License</h5>
+<p>This document is CIVITA scientific and technical documentation, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution 4.0 International (CC BY 4.0)</a> (BI-F17, CIVITA-ADR-EDB-0018). Attribute CIVITA, the Experimental Database Schema repository and the applicable contributors. Reuse or adaptation does not imply CIVITA scientific approval or endorsement of derivative material. The license does not change any scientific definition, validation requirement or canonical resource status. Schemas, controlled vocabularies, software, illustrations and data keep their separately approved licenses (<a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/LICENSING.md" target="_blank" rel="noopener noreferrer">LICENSING.md</a>).</p>
+              </article>
+            </details>
+          </li>
+          <li id="bi-resource-audit-checklist" data-bi-resource="audit-checklist">
+            <h3>Independent Audit Checklist</h3>
+            <p>Review areas, dispositions and reporting requirements for the independent scientific and technical review of a candidate Boundary Interface type. Published from <code>BOUNDARY_INTERFACE_AUDIT_CHECKLIST.md</code> at <code>4ce99f9</code>. Licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>; the attribution and licensing terms are stated in the document’s License section.</p>
+            <div class="geometry-references">
+              <a class="button geometry-primary" href="https://github.com/civita-network/civita-experimental-database-schema/blob/main/BOUNDARY_INTERFACE_AUDIT_CHECKLIST.md" target="_blank" rel="noopener noreferrer">Independent Audit Checklist on GitHub</a>
+              <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACE_AUDIT_CHECKLIST.md" target="_blank" rel="noopener noreferrer">Published revision</a>
+            </div>
+            <details class="bi-document">
+              <summary>Read the complete Independent Audit Checklist</summary>
+              <article class="bi-markdown" aria-label="Independent Audit Checklist">
+<h4>Boundary Interface independent audit checklist</h4>
+<p>This checklist supports independent scientific and technical review of an individual candidate Boundary Interface type. Authorized researchers and independent AI-assisted reviewers may use it. It implements decision BI-F11 of <a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-EDB-0018-boundary-interfaces-finalization-plan.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-EDB-0018</a> and accompanies the <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACE_DEVELOPMENT_GUIDELINES.md" target="_blank" rel="noopener noreferrer" data-bi-resource-link="guidelines">development guidelines</a>. It is not an Auditing Master Prompt or a Skill.</p>
+<p>An audit recommendation is not scientific approval. Acceptance rests with the authorized CIVITA scientific reviewer or the project leader.</p>
+<h5>1. Before reviewing</h5>
+<ul>
+<li>Record the candidate&#x27;s identity: name, files, package filename and SHA-256 where applicable.</li>
+<li>Record the authoritative revisions used for comparison (this repository, project management and civita-schema).</li>
+<li>Work on copies and preserve the original candidate artifacts unchanged. Any scientific correction requires explicit authorization and must be traceable to it.</li>
+<li>Assess every area below according to its applicability to the particular interface. Do not require scientifically irrelevant parameters, illustrations, validation mechanisms or documentation sections.</li>
+</ul>
+<h5>2. Review areas</h5>
+<div class="bi-table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Area</th><th>Assessment</th><th>Principal references</th></tr></thead><tbody><tr><td>Scientific necessity</td><td>Is the new canonical type justified, and can no existing approved type with its parameters represent the configuration?</td><td>BI-02</td></tr><tr><td>Definition and scope</td><td>Is the physical configuration defined accurately and unambiguously, with scope, applicability and limitations?</td><td>BI-01, BI-F05</td></tr><tr><td>Entity boundaries</td><td>Is the interface distinguished from instrumentation, loading histories, pretest conditioning and observations?</td><td>BI-01, BI-08, TST-08/09</td></tr><tr><td>Terminology</td><td>Do the canonical name and any aliases follow the lowercase underscore convention and the approved alias rules?</td><td>BI-02, BI-12</td></tr><tr><td>Record granularity</td><td>Does the definition preserve one physical interface per record, without grouping distinct components?</td><td>BI-03</td></tr><tr><td>Geometrical characterization</td><td>Are positions, orientations, extents and dimensions correct and referred to the specimen Geometry coordinate system, with any local convention unambiguously related to it?</td><td>BI-05, BI-06</td></tr><tr><td>Physical characterization</td><td>Are the relevant physical interactions and properties represented appropriately, without inferred or idealized properties?</td><td>BI-07, BI-08</td></tr><tr><td>Parametrization</td><td>Are meanings, units, data types, constraints, dependencies and alternatives correct?</td><td>BI-06, BI-08, BI-14</td></tr><tr><td>Information requirements</td><td>Are mandatory, optional and conditional statuses scientifically justified, with only essential information mandatory?</td><td>BI-08, BI-09, BI-10</td></tr><tr><td>Evidence</td><td>Are literature references and experimental standards accurate, verifiable and adequately supporting the definition?</td><td>BI-11a</td></tr><tr><td>Illustration necessity</td><td>Is inclusion or omission scientifically justified?</td><td>BI-F02</td></tr><tr><td>Graphical conformity</td><td>When an illustration is supplied: TikZ source, shared and pinned styles, reproducible PDF and SVG, physical correctness, legibility, grayscale distinctions, caption correspondence and nonprescription?</td><td>ADR-EDB-0019 (BIF-D01 to BIF-D16)</td></tr><tr><td>Schema conformity</td><td>Do the vocabulary entry and type definition follow the current entity architecture and entry format?</td><td>BI-04, BI-11a, <a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/BOUNDARY_INTERFACES_ENTITY.md" target="_blank" rel="noopener noreferrer">entity guide</a></td></tr><tr><td>Validation</td><td>Do positive and negative examples cover the scientific constraints? Do omissions of optional information produce no finding? Are intrinsic rules kept separate from dataset-level checks?</td><td>BI-09, BI-14, BI-15</td></tr><tr><td>Reproducibility</td><td>Can the reported validation, builds and checksums be independently reproduced?</td><td>BIF-D11, BIF-D13</td></tr><tr><td>Cross-artifact consistency</td><td>Are definition, schema, vocabulary entry, examples, illustration and caption mutually consistent?</td><td>BI-11a, BIF-D10</td></tr><tr><td>Provenance and rights</td><td>Are source revisions, contributor authorization, interaction-record fidelity and licensing documented?</td><td>BIF-D14, ADR-0016</td></tr><tr><td>Candidate isolation</td><td>Does the candidate remain outside production admission, with the production vocabulary, schema and validator registry unchanged?</td><td>BI-14, BI-17</td></tr><tr><td>Approval evidence</td><td>Are researcher confirmation, scientific approval and integration authorization distinguished and supported?</td><td>BI-17, ADR-0016 SC-05</td></tr></tbody></table></div>
+<h5>3. Dispositions</h5>
+<p>Assign one disposition to each area:</p>
+<div class="bi-table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Disposition</th><th>Use</th></tr></thead><tbody><tr><td>Satisfactory</td><td>The requirement is met, with the evidence identified</td></tr><tr><td>Deficiency identified</td><td>A finding is recorded below</td></tr><tr><td>Not applicable</td><td>The area does not apply to this interface; state the justification</td></tr><tr><td>Not verified</td><td>The area could not be assessed; explain why</td></tr></tbody></table></div>
+<p>Record each substantive deficiency with:</p>
+<div class="bi-table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Field</th><th>Content</th></tr></thead><tbody><tr><td>ID and class</td><td>Blocking, nonblocking, or observation</td></tr><tr><td>Affected artifact or provision</td><td>File, section or decision</td></tr><tr><td>Evidence</td><td>What was inspected or executed, with its result</td></tr><tr><td>Governing requirement</td><td>Decision or authoritative file</td></tr><tr><td>Consequence</td><td>Scientific or technical effect</td></tr><tr><td>Recommended action</td><td>Proposed correction, without applying unauthorized scientific changes</td></tr><tr><td>Effect on acceptance</td><td>Whether it prevents scientific acceptance</td></tr></tbody></table></div>
+<p>A blocking finding prevents scientific acceptance until resolved. A nonblocking finding may be accepted with an explicit qualification. An observation requires no action. No scoring or certification is used.</p>
+<h5>4. Independent verification</h5>
+<p>Distinguish in the report:</p>
+<ul>
+<li><strong>executed:</strong> checks run by the reviewer, with commands, tool versions and results;</li>
+<li><strong>inspected:</strong> published evidence examined but not re-executed;</li>
+<li><strong>not executable:</strong> checks that could not run in the available environment, with the reason.</li>
+</ul>
+<p>Do not report a check as passed on the basis of existing logs alone. When a check cannot be executed, record it as not verified.</p>
+<p>Typical executable checks, where applicable:</p>
+<ul>
+<li>checksums of the candidate files;</li>
+<li>candidate structural and semantic validation with Ajv 8 against isolated resources;</li>
+<li>confirmation that the unmodified production validator still rejects the candidate type;</li>
+<li>the existing repository tests, unchanged;</li>
+<li>a clean TikZ rebuild compared with the supplied PDF and SVG.</li>
+</ul>
+<h5>5. Conclusion</h5>
+<p>Conclude with one recommendation:</p>
+<div class="bi-table" tabindex="0" role="region" aria-label="Table"><table><thead><tr><th>Recommendation</th><th>Condition</th></tr></thead><tbody><tr><td>Suitable for authorized scientific acceptance</td><td>No deficiency</td></tr><tr><td>Suitable for acceptance subject to documented nonblocking qualifications</td><td>Only nonblocking findings, each stated</td></tr><tr><td>Revision required before acceptance</td><td>At least one blocking finding</td></tr><tr><td>Insufficient evidence to establish readiness for acceptance</td><td>Essential areas not verified or evidence missing</td></tr></tbody></table></div>
+<p>State the reviewer&#x27;s identity and independence, the revisions used, the limitations of the review, and any check not performed. The recommendation does not approve the candidate, authorize its integration or archive it. Those decisions remain with the authorized CIVITA scientific reviewer or the project leader under <a href="https://github.com/civita-network/civita-project-management/blob/main/decisions/ADR-0016-unified-scientific-contributions.md" target="_blank" rel="noopener noreferrer">CIVITA-ADR-0016</a>.</p>
+<h5>License</h5>
+<p>This document is CIVITA scientific and technical documentation, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution 4.0 International (CC BY 4.0)</a> (BI-F17, CIVITA-ADR-EDB-0018). Attribute CIVITA, the Experimental Database Schema repository and the applicable contributors. Reuse or adaptation does not imply CIVITA scientific approval or endorsement of derivative material. The license does not change any scientific definition, validation requirement or canonical resource status. Schemas, controlled vocabularies, software, illustrations and data keep their separately approved licenses (<a href="https://github.com/civita-network/civita-experimental-database-schema/blob/4ce99f9b2b318de3dfb6394fd8ec2a9bd7f4ad72/LICENSING.md" target="_blank" rel="noopener noreferrer">LICENSING.md</a>).</p>
+              </article>
+            </details>
+          </li>
+        </ul>
+      </div>
+      <div class="geometry-controls">
+        <button class="button" type="submit">Close</button>
+      </div>
+    </form>
+  </dialog>
   <script src="./resource-links.js"></script>
   <script type="module" src="./geometry-skill.mjs"></script>
   <script type="module" src="./tests-skill.mjs"></script>
+  <script type="module" src="./boundary-interface-resources.mjs"></script>
 </body>
 </html>

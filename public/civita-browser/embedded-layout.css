@@ -240,3 +240,45 @@
 .geometry-skill-steps ul, .geometry-workflows ol { padding-inline-start: 1.4rem; }
 .geometry-references { align-items: center; }
 #geometry-submission-prompt:not([hidden]) { display: block; width: 100%; min-height: 7rem; margin-top: .5rem; }
+
+/* BI-F19: Boundary Interface development resources on the Boundary Interface Types page. */
+.boundary-interface-action { display: none; }
+[data-resource="boundary_interface_types"] .boundary-interface-action:not([hidden]) { display: inline-flex; }
+#boundary-interface-resources-dialog {
+  width: min(56rem, calc(100% - 1rem));
+  max-height: calc(100dvh - 1rem);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+#boundary-interface-resources-dialog::backdrop { background: rgb(32 40 64 / .6); }
+#boundary-interface-resources-dialog :is(h2, h3, h4, h5, h6) { color: var(--primary); }
+#boundary-interface-resources-dialog h3 { font-size: 1.05rem; }
+#boundary-interface-resources-dialog code { overflow-wrap: anywhere; font-size: .8125rem; }
+#boundary-interface-resources-dialog a:not(.button) { color: var(--primary); text-decoration: underline; }
+#boundary-interface-resources-dialog a.button { text-decoration: none; }
+#boundary-interface-resources-dialog .geometry-form-content > p { max-width: none; }
+.bi-resources { list-style: none; padding-inline-start: 0; }
+.bi-document > summary { cursor: pointer; font-weight: 650; color: var(--primary); }
+.bi-markdown { margin-top: .6rem; padding: .2rem 1rem .6rem; border-inline-start: 3px solid var(--line); color: var(--ink); }
+.bi-markdown h4 { font-size: 1.05rem; margin: .9rem 0 .4rem; }
+.bi-markdown h5 { font-size: .95rem; margin: 1.1rem 0 .4rem; }
+.bi-markdown h6 { font-size: .875rem; margin: .9rem 0 .3rem; }
+.bi-markdown :is(p, ul, ol) { margin: .55rem 0; }
+.bi-markdown :is(ul, ol) { padding-inline-start: 1.4rem; }
+.bi-markdown li + li { margin-top: .25rem; }
+.bi-table { max-width: 100%; overflow-x: auto; margin: .6rem 0; }
+.bi-table table { border-collapse: collapse; min-width: 32rem; font-size: .8125rem; }
+.bi-table :is(th, td) { padding: .35rem .5rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.bi-table th { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+#boundary-interface-resources-dialog :is(.geometry-form-content, .bi-resources) { grid-template-columns: minmax(0, 1fr); }
+.bi-resources > li, .bi-markdown { min-width: 0; }
+#boundary-interface-resources-dialog .geometry-references a.button { max-width: 100%; white-space: normal; }
+.bi-document { margin-top: .6rem; }
+.bi-document > summary { list-style: none; }
+.bi-document > summary::-webkit-details-marker { display: none; }
+.bi-document > summary::before { content: "▸"; display: inline-block; width: 1.1em; }
+.bi-document[open] > summary::before { content: "▾"; }
