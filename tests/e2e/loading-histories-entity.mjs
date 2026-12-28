@@ -1,7 +1,7 @@
 // Run against a production build or the public Website with Playwright and Chromium.
 // The Loading Histories entity, its twelve controlled vocabularies and the interactive illustration of the nine temporal
 // parametrizations, and the representative synthetic records of the entity page (CIVITA-ADR-EDB-0021; corrective
-// conventions LH-R05, LH-R07a and LH-R08 of LH-T08.1). Expected properties and terms are read from the authoritative Experimental
+// conventions LH-R05, LH-R07a and LH-R08 of LH-T08.1; marker ownership LH-R09.11 and terminal tolerance LH-R15 of LH-T08.7). Expected properties and terms are read from the authoritative Experimental
 // Database JSON. The illustration must import the schema repository's temporal module at a resolved commit.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -146,6 +146,36 @@ try {
     await sinusoid.getByRole("button", { name: "Draw" }).click();
     await sinusoid.locator('p[role="status"]', { hasText: "Stage 1: cycles in view 5." }).waitFor({ timeout: 10000 });
     assert.equal(await sinusoid.locator("svg polyline").count(), 1);
+    // Governing and overridden markers (LH-F25, LH-R09.11): at an interstage boundary the incoming value is filled and the
+    // overridden outgoing endpoint is open.
+    const markers = async () => sinusoid.locator("svg").evaluate(svg => Object.fromEntries(["filled", "open"].map(kind =>
+      [kind, [...svg.querySelectorAll('circle[data-marker="' + kind + '"]')].map(c => [Number(c.getAttribute("cx")), Number(c.getAttribute("cy"))])])));
+    const near = (list, x) => list.filter(([cx]) => Math.abs(cx - x) < 0.5);
+    await sinusoid.locator("textarea").fill(JSON.stringify({ temporal_evolution: [{ type: "constant", begin_time: 0, end_time: 1, parameters: { value: 1 } },
+      { type: "constant", begin_time: 1, end_time: 2, parameters: { value: 3 } }] }));
+    await sinusoid.locator("input").nth(0).fill("0");
+    await sinusoid.locator("input").nth(1).fill("2");
+    await sinusoid.getByRole("button", { name: "Draw" }).click();
+    await page.waitForFunction(node => node.querySelectorAll("svg polyline").length === 2, await sinusoid.elementHandle());
+    const boundary = await markers();
+    const middle = (Math.min(...boundary.filled.map(([x]) => x)) + Math.max(...boundary.filled.map(([x]) => x))) / 2;
+    assert.equal(near(boundary.filled, middle).length, 1, "one filled marker at the shared boundary " + JSON.stringify(boundary));
+    assert.equal(near(boundary.open, middle).length, 1, "the overridden outgoing endpoint is open " + JSON.stringify(boundary));
+    assert.ok(near(boundary.filled, middle)[0][1] < near(boundary.open, middle)[0][1], "the incoming 3 kN is filled above the open 1 kN");
+    // Terminal-coordinate tolerance (LH-R15): a repeated sequence with period 0.7 s and three repetitions (derived end
+    // 2.0999999999999996 s) followed by a stage beginning at 2.1 s; the incoming stage governs the equivalent coordinate.
+    await sinusoid.locator("textarea").fill(JSON.stringify({ temporal_evolution: [{ type: "repeated_sequence", begin_time: 0,
+      parameters: { period: 0.7, number_of_cycles: 3, sequence: [{ type: "linear", begin_time: 0, end_time: 0.35, parameters: { initial_value: 0, rate: 2 } },
+        { type: "constant", begin_time: 0.35, end_time: 0.7, parameters: { value: 5 } }] } },
+      { type: "constant", begin_time: 2.1, end_time: 3, parameters: { value: 8 } }] }));
+    await sinusoid.locator("input").nth(1).fill("3");
+    await sinusoid.getByRole("button", { name: "Draw" }).click();
+    await page.waitForFunction(node => node.querySelectorAll("svg polyline").length === 7, await sinusoid.elementHandle());
+    const switchX = await sinusoid.locator("svg polyline").nth(6).evaluate(line => Number(line.getAttribute("points").trim().split(" ")[0].split(",")[0]));
+    const terminal = await markers();
+    assert.equal(near(terminal.filled, switchX).length, 1, "the incoming stage governs 2.1 s " + JSON.stringify(terminal));
+    assert.equal(near(terminal.open, switchX).length, 1, "the sequence terminal value is overridden " + JSON.stringify(terminal));
+    assert.equal(await sinusoid.locator(".temporal-message.error").count(), 0);
     await noOverflow(page);
     await screenshot(page, `temporal-parametrizations-${width}`);
 
