@@ -1,7 +1,7 @@
 {
   "metadata": {
     "sourceUrl": "https://github.com/civita-network/civita-documentation/blob/main/working_group.tex",
-    "sourceCommitSha": "27f756af6188413875194419dda923f181dd39d2"
+    "sourceCommitSha": "7b30617a0024a3ad6ffc9771a74c97482e00c38d"
   },
   "members": [
     {
@@ -43,6 +43,11 @@
       "name": "Costantino Menna",
       "institution": "University of Naples Federico II",
       "country": "Italy"
+    },
+    {
+      "name": "Deepak Suthar",
+      "institution": "Purdue University",
+      "country": "United States"
     },
     {
       "name": "Dimitrios Kalliontzis",
