@@ -112,7 +112,7 @@ try {
     assert.equal(await frame.locator("#source-link").getAttribute("href"), sourceUrl);
     const notice = await frame.locator("#notice").textContent();
     for (const phrase of ["Draft for scientific inspection", "CIVITA-ADR-EDB-0022", "18 measurement device types",
-      "five optional type-specific parameters", "never inferred", "Independent verification is pending", "not a formal release"]) {
+      "five optional type-specific parameters", "never inferred", "formally accepted by the project leader (MD-T04)", "at most 0.001 (MD-09)", "not a formal release"]) {
       assert.ok(notice.replace(/\s+/g, " ").includes(phrase), phrase);
     }
     assert.deepEqual(await frame.locator("#entries > details.entry .entry-title").allTextContents(), properties);
