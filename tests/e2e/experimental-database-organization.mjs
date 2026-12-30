@@ -50,6 +50,8 @@ const published = {
   "temporal_parametrizations": "Temporal Parametrizations",
   // Published with its first approved type, the platen (CIVITA-ADR-EDB-0018, BI-T07).
   "boundary_interface_types": "Boundary Interface Types",
+  // The Measurement Devices entity and its vocabulary (CIVITA-ADR-EDB-0022).
+  "measurement-devices": "Measurement Devices", "measurement_device_types": "Measurement Device Types",
 };
 const unpublished = ["test_types_library", "curing_conditions", "unknown-resource"];
 
@@ -61,7 +63,8 @@ const entityLabels = {
   literature_sources: "Literature Sources", keywords: "Keywords", material_batches: "Material Batches", geometries: "Geometries",
   reinforcement_layouts: "Reinforcement Layouts", reinforcement_materials: "Reinforcement Materials",
   reinforcement_components: "Reinforcement Components", printing_variables: "Printing Variables", specimens: "Specimens",
-  tests: "Tests", boundary_interfaces: "Boundary Interfaces", loading_histories: "Loading Histories",
+  tests: "Tests", boundary_interfaces: "Boundary Interfaces",
+  measurement_devices: "Measurement Devices", loading_histories: "Loading Histories",
 };
 const entities = order.filter(key => entityLabels[key]);
 assert.equal(entities.length, Object.keys(entityLabels).length);
@@ -74,7 +77,8 @@ const vocabularyIds = Object.fromEntries(["source-types", "materials_class", "ce
   "conditioning_types", "conditioning_purposes", ...Object.keys(published).filter(id => /^[a-z_]+$/.test(id) &&
     ["loading_categories", "loading_quantities", "condition_bases", "loading_history_qualifiers", "environmental_media",
       "chemical_species", "pressure_references", "boundary_interface_roles", "control_modes", "control_transformations",
-      "termination_criterion_types", "temporal_parametrizations", "boundary_interface_types"].includes(id))]
+      "termination_criterion_types", "temporal_parametrizations", "boundary_interface_types",
+      "measurement_device_types"].includes(id))]
   .map(id => [id === "source-types" ? "source_types" : id, published[id]]));
 function references(value, found = []) {
   if (Array.isArray(value)) value.forEach(item => references(item, found));

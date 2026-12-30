@@ -92,7 +92,7 @@ try {
     const labels = await group("Controlled vocabularies").allTextContents();
     assert.equal(labels.length, 13);
     assert.equal(labels.at(-1), "Units");
-    assert.deepEqual(await group("Related entities").allTextContents(), ["Tests", "Boundary Interfaces"]);
+    assert.deepEqual(await group("Related entities").allTextContents(), ["Tests", "Boundary Interfaces", "Measurement Devices"]);
     // Representative synthetic records: a force preload and a feedback-loop CMOD target are drawn in separate panels.
     await frame.locator("#examples > summary").click();
     const exampleStatus = frame.locator('#examples p[role="status"]');
