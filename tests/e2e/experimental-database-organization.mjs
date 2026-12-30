@@ -60,6 +60,8 @@ const published = {
   "data_column_roles": "Data Column Roles", "data_storage_types": "Data Storage Types",
 };
 const unpublished = ["test_types_library", "curing_conditions", "unknown-resource"];
+const physicalQuantitiesOnMain = (await fetch("https://raw.githubusercontent.com/civita-network/civita-schema/main/libraries/" +
+  "physical_quantities/physical_quantities.json")).ok;
 
 // BR-ORG-12: the root entity, then the children array of database_hierarchy.json.
 const hierarchy = await fetchJson("database_hierarchy.json");
@@ -255,6 +257,8 @@ try {
     // Every previously published resource remains accessible at its fragment (desktop pass).
     if (!mobile) {
       for (const id of Object.keys(published)) {
+        // The Physical Quantities Library (Task 08.10) is loaded once it exists on civita-schema main.
+        if (id === "physical-quantities" && !physicalQuantitiesOnMain) continue;
         await page.goto(new URL("/explore#" + id, base).href);
         await shown(page, frame, id);
         assert.equal(hashOf(page), "#" + id);
