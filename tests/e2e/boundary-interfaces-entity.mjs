@@ -94,7 +94,7 @@ try {
     // Boundary Interfaces follows Tests and precedes Measurement Devices and Loading Histories in hierarchy order
     // (CIVITA-ADR-INF-0008, CIVITA-ADR-EDB-0021, CIVITA-ADR-EDB-0022).
     const entities = await frame.locator('#tree-experimental-database [data-kind="entity"]').allTextContents();
-    assert.deepEqual(entities.slice(-4), ["Tests", "Boundary Interfaces", "Measurement Devices", "Loading Histories"]);
+    assert.deepEqual(entities.slice(-5), ["Tests", "Boundary Interfaces", "Measurement Devices", "Loading Histories", "Data"]);
     for (const label of ["Boundary Interface Types", "Devices and Supports", "Thermal Boundary Conditions", "Hygral Boundary Conditions"]) {
       assert.equal(entities.includes(label), false, label);
     }

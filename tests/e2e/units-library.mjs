@@ -75,7 +75,7 @@ try {
       [...group.querySelectorAll(":scope > .tree-children > details")].map(category =>
         [category.querySelector("summary").textContent, [...category.querySelectorAll(".resource")].map(node => node.textContent)]));
     assert.deepEqual(global, [["Libraries", ["Geometry Library", "Reinforcement Library"]],
-      ["Controlled Vocabularies", ["Bar Designations", "Geometry Standards", "Units"]]]);
+      ["Controlled Vocabularies", ["Bar Designations", "Geometry Standards", "Units", "Physical Quantities"]]]);
     const button = frame.locator("#navigation .resource", { hasText: /^Units$/ });
     await button.evaluate(node => { for (let d = node.parentElement; d; d = d.parentElement) if (d.tagName === "DETAILS") d.open = true; });
     await button.click();

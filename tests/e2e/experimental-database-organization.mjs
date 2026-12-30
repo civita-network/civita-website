@@ -27,6 +27,8 @@ const published = {
   "bar-designations": "Bar Designations", "geometry-standards": "Geometry Standards",
   // CIVITA-ADR-0017: the CIVITA-wide Units Library.
   "units": "Units",
+  // Task 08.10: the CIVITA-wide Physical Quantities Library.
+  "physical-quantities": "Physical Quantities",
   "experimental-database": "Experimental Database",
   "literature-sources": "Literature Sources", "source-types": "Literature Source Types", "keywords": "Keywords",
   "material-batches": "Material Batches", "materials_class": "Material Classes", "cement_types": "Cement Types",
@@ -52,6 +54,10 @@ const published = {
   "boundary_interface_types": "Boundary Interface Types",
   // The Measurement Devices entity and its vocabulary (CIVITA-ADR-EDB-0022).
   "measurement-devices": "Measurement Devices", "measurement_device_types": "Measurement Device Types",
+  // The Data entity and its seven vocabularies (CIVITA-ADR-EDB-0023).
+  "data": "Data", "source_presentation_types": "Source Presentation Types", "extraction_methods": "Extraction Methods",
+  "quantity_origins": "Quantity Origins", "data_column_types": "Data Column Types", "statistical_descriptors": "Statistical Descriptors",
+  "data_column_roles": "Data Column Roles", "data_storage_types": "Data Storage Types",
 };
 const unpublished = ["test_types_library", "curing_conditions", "unknown-resource"];
 
@@ -64,7 +70,7 @@ const entityLabels = {
   reinforcement_layouts: "Reinforcement Layouts", reinforcement_materials: "Reinforcement Materials",
   reinforcement_components: "Reinforcement Components", printing_variables: "Printing Variables", specimens: "Specimens",
   tests: "Tests", boundary_interfaces: "Boundary Interfaces",
-  measurement_devices: "Measurement Devices", loading_histories: "Loading Histories",
+  measurement_devices: "Measurement Devices", loading_histories: "Loading Histories", data: "Data",
 };
 const entities = order.filter(key => entityLabels[key]);
 assert.equal(entities.length, Object.keys(entityLabels).length);
@@ -78,7 +84,8 @@ const vocabularyIds = Object.fromEntries(["source-types", "materials_class", "ce
     ["loading_categories", "loading_quantities", "condition_bases", "loading_history_qualifiers", "environmental_media",
       "chemical_species", "pressure_references", "boundary_interface_roles", "control_modes", "control_transformations",
       "termination_criterion_types", "temporal_parametrizations", "boundary_interface_types",
-      "measurement_device_types"].includes(id))]
+      "measurement_device_types", "source_presentation_types", "extraction_methods", "quantity_origins", "data_column_types",
+      "statistical_descriptors", "data_column_roles", "data_storage_types"].includes(id))]
   .map(id => [id === "source-types" ? "source_types" : id, published[id]]));
 function references(value, found = []) {
   if (Array.isArray(value)) value.forEach(item => references(item, found));
@@ -198,12 +205,12 @@ try {
       const id = Object.keys(published).find(candidate => published[candidate] === entityLabels[key]);
       assert.equal(await frame.locator("#tree-" + id).count(), associations[key].length ? 1 : 0, key);
     }
-    // Global Resources keeps its resources, with Units added under Controlled Vocabularies (CIVITA-ADR-0017).
+    // Global Resources keeps its resources, with Units (CIVITA-ADR-0017) and Physical Quantities (Task 08.10) under Controlled Vocabularies.
     const global = await frame.locator("#navigation > details.nav-group").first().evaluate(group =>
       [...group.querySelectorAll(":scope > .tree-children > details")].map(category =>
         [category.querySelector("summary").textContent, [...category.querySelectorAll(".resource")].map(node => node.textContent)]));
     assert.deepEqual(global, [["Libraries", ["Geometry Library", "Reinforcement Library"]],
-      ["Controlled Vocabularies", ["Bar Designations", "Geometry Standards", "Units"]]]);
+      ["Controlled Vocabularies", ["Bar Designations", "Geometry Standards", "Units", "Physical Quantities"]]]);
     await frame.locator('button.tree-toggle[aria-controls="tree-material-batches"]').click();
     await noOverflow(page, frame);
     await screenshot(page, `edb-navigation-${width}`);

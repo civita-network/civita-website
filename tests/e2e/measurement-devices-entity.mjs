@@ -96,7 +96,7 @@ try {
     await loaded(page, frame, "14 properties");
     if (mobile) await frame.locator("#navigation-toggle").click();
     const entities = await frame.locator('#tree-experimental-database [data-kind="entity"]').allTextContents();
-    assert.deepEqual(entities.slice(-4), ["Tests", "Boundary Interfaces", "Measurement Devices", "Loading Histories"]);
+    assert.deepEqual(entities.slice(-5), ["Tests", "Boundary Interfaces", "Measurement Devices", "Loading Histories", "Data"]);
     assert.equal((await frame.locator("#navigation").textContent()).includes("Measurement Device Types"), true);
     await frame.locator('#tree-experimental-database [data-kind="entity"]', { hasText: /^Measurement Devices$/ }).click();
     await loaded(page, frame, "8 properties");
@@ -137,7 +137,7 @@ try {
 
     const group = name => frame.locator("#resource-links .resource-link-group").filter({ hasText: name }).locator("button");
     assert.deepEqual(await group("Controlled vocabularies").allTextContents(), ["Measurement Device Types", "Units"]);
-    assert.deepEqual(await group("Related entities").allTextContents(), ["Tests", "Loading Histories"]);
+    assert.deepEqual(await group("Related entities").allTextContents(), ["Tests", "Loading Histories", "Data"]);
 
     // Measurement Device Types: every approved term, definition and schema definition, and the five parameters.
     await group("Controlled vocabularies").filter({ hasText: "Measurement Device Types" }).click();
